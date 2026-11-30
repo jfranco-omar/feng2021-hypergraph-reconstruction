@@ -40,7 +40,7 @@ reasons to exclude technical-replicate studies (step 3).
 known to about half a degree, and moving them that much gives 26–32 for this hypergraph and
 28–32 before fitting: fitting the sizes leaves the histogram's shape about as close as it was.
 
-**Two independent checks** (neither was used to build the hypergraph):
+**Three independent checks** (none was used to build the hypergraph):
 
 - **Average fold change sheet.** It depends on neither the thresholds nor the vertices. With PNNL's
   log2FC instead of ours, the sum of squared errors drops from 4.79 to 3.12 and Spearman rises from
@@ -55,6 +55,18 @@ known to about half a degree, and moving them that much gives 26–32 for this h
   one with the exact sizes but random memberships gives 0.958 and 0.985.
   The interferon variant (step 3) gives 0.995 and 0.998 too, with the same top 20: that choice does
   not change the rankings.
+- **GSEA (Figs. 4 and 5)**, `python -m src.gsea` → `results/gsea.csv`. Two of the three target gene
+  sets are rebuilt exactly as in Table 1, within the 9,760 compendium genes (`src/genesets.py`,
+  `data/genesets/`): IR, GO:0006955 with AmiGO's regulates closure in the GO release of 2019-12-09
+  (1,202 genes, 297 shared with PT; today's GO gives 956), and PT, the human proteins of Dyer et al.
+  (2008) from the authors' archived supplementary site (906 genes). The weighted enrichment score
+  (p = 1) on each sheet's gene list reproduces Fig. 5 from the paper's own Excel to about 0.02 for
+  betweenness, closeness, hyperedge size and Average fold change; the unweighted one gives 0.1–0.2.
+  On our hypergraph, betweenness gives ES 0.846 (IR) and 0.832 (PT) against the paper's 0.83 and
+  0.82, and closeness 0.574 and 0.480 against 0.58 and 0.48. Fig. 4 is reproduced too: at s = 1,
+  closeness gives 0.243 / 0.136 (paper ≈ 0.24 / 0.14), and betweenness reaches its plateau by
+  s ≈ 15–20, as the paper says. (Hyperedge size equals the Excel's by construction, so its bar is
+  not evidence.) Two gaps remain: ISG (question 7) and the CLR bars (question 8).
 
 ## How it is built
 
@@ -124,6 +136,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python -m pytest -q tests
 .venv/bin/python -m src.centrality
 .venv/bin/python -m src.excel
+.venv/bin/python -m src.gsea
 ```
 
 With plain `pip`, use `python -m venv .venv` and `.venv/bin/pip install -r requirements.txt`, then run
@@ -136,7 +149,13 @@ from source.
 - **`run.py`** takes 15–50 s, depending on the machine, and rewrites `results/`. It rebuilds the same hypergraph,
   incidence by incidence; the tests check this.
 - **`src.centrality`** writes `results/centrality.csv`: average s-betweenness and harmonic s-closeness,
-  s = 1…50, as in the paper. It takes about 6 minutes, mostly s = 1 and 2.
+  s = 1…50, as in the paper, and `results/centrality_by_s.csv.gz`, every gene's value at each s. It
+  takes about 6 minutes, mostly s = 1 and 2.
+- **`src.gsea`** writes `results/gsea.csv`: the enrichment score and permutation p-value (100,000
+  random sets) of every ranking, from the paper's Excel and from ours, and of our centralities averaged
+  over s = 1…k for Fig. 4. About 5 minutes. The gene sets are in `data/genesets/`;
+  `python -m src.genesets` downloads their sources again (GO release 2019-12-09, the Wayback Machine
+  copy of Dyer et al.'s table) and checks Table 1.
 - **`src.excel`** writes `results/additional_file_1_reconstructed.xlsx`, laid out like the paper's
   Additional file 1 (same sheets, no header, largest first), plus a *Comparison* sheet with the paper's
   value and rank next to ours for every gene. The CLR sheets are not included: the CLR graph is not
@@ -156,6 +175,9 @@ from source.
 | `results/run.json` | Run summary and the sha256 of `hypergraph.csv` |
 | `results/variants/with_interferon/` | The same outputs when interferon-only studies may be vertices (step 3) |
 | `results/centrality.csv` | Average s-betweenness and harmonic s-closeness of every gene (s = 1…50) |
+| `results/centrality_by_s.csv.gz` | The same at each s, for Fig. 4 |
+| `results/gsea.csv` | GSEA of every ranking (Figs. 4 and 5), paper's Excel and ours |
+| `data/genesets/` | The GSEA target gene sets IR and PT, with their sources in the header |
 | `results/additional_file_1_reconstructed.xlsx` | Our Additional file 1, in the paper's layout, plus a gene-by-gene *Comparison* sheet |
 | `results/genes.csv`, `candidates.csv`, `changes.csv` | Small tables behind the notebook's figures |
 | `notebooks/results.ipynb` | The figures, in Spanish: processing, membership, vertices, exact sizes, Figs. 2 and 3 with HyperNetX, centrality |
@@ -191,6 +213,13 @@ from source.
    unannotated probes have been collapsed into the last symbol in alphabetical order?
 6. **Interferon-only conditions.** Were interferon treatments without virus (e.g. IFNaIHH001,
    IFNFB001, GSE106523) vertices of the hypergraph? We provide both versions (step 3).
+7. **The ISG gene set.** interferome.org was offline when we tried (November 2026) and has no bulk
+   download. Could you share the 1,071 ISGs, or the search settings used? Our GSEA has IR and PT only.
+8. **The CLR bars of Figs. 4 and 5.** The same GSEA that reproduces the other four rankings from
+   the Excel does not reproduce the CLR ones from the three CLR sheets: for IR, CLR betweenness gives
+   0.37 (Fig. 5: 0.15) and CLR closeness 0.10 (0.16), and no variant we tried (genes of the
+   hypergraph only, ranks, reversed order) gets close. Were the CLR sheets and the CLR bars computed
+   from the same CLR graph?
 
 ## Provenance and license of the inputs
 

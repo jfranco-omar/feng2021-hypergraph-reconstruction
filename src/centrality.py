@@ -11,7 +11,9 @@ progress bar's time estimate is pessimistic at first and speeds up after s = 2.
 
 Usage:  python -m src.centrality [--threads 12] [--results results/variants/with_interferon]
         python -m src.centrality --control thresholds     (or random; about 6 min each)
-Writes results/centrality.csv and prints Spearman and top-20 overlap with the Excel sheets. With
+Writes results/centrality.csv (the averages over s = 1..50) and results/centrality_by_s.csv.gz (each
+gene's s-betweenness and harmonic s-closeness for every s, which the GSEA of Fig. 4 needs), and prints
+Spearman and top-20 overlap with the Excel sheets. With
 --control it only prints them, for one of the README's two controls (see control()).
 """
 
@@ -31,7 +33,9 @@ from .inputs import RESULTS, sheets
 S_MAX = 50
 
 
-def averages(hypergraph: pd.DataFrame) -> pd.DataFrame:
+def averages(hypergraph: pd.DataFrame, by_s: list | None = None) -> pd.DataFrame:
+    """Average s-betweenness and harmonic s-closeness over s = 1..S_MAX. If `by_s` is a list, one
+    DataFrame per s (columns s, gene, betweenness, closeness) is appended to it."""
     genes = sorted(hypergraph["gene"].unique())
     conds = sorted(hypergraph["condition"].unique())
     gi = {g: i for i, g in enumerate(genes)}
@@ -48,14 +52,20 @@ def averages(hypergraph: pd.DataFrame) -> pd.DataFrame:
         t0 = time.time()
         sel = A.data >= s
         if not sel.any():
+            if by_s is not None:
+                by_s.append(pd.DataFrame({"s": s, "gene": genes, "betweenness": 0.0, "closeness": 0.0}))
             continue
         g = nk.GraphFromCoo(sp.coo_matrix((np.ones(sel.sum()), (A.row[sel], A.col[sel])), shape=(G, G)),
                             n=G, directed=False, weighted=False)
         bc = np.array(nk.centrality.Betweenness(g, normalized=False).run().scores()) / 2   # pairs counted twice
-        bc_sum += bc * 2 / ((n_edges - 1) * (n_edges - 2))
+        bc_s = bc * 2 / ((n_edges - 1) * (n_edges - 2))
         harmonic = np.array(nk.centrality.HarmonicCloseness(g, normalized=False).run().scores())
         in_Es = size >= s
-        hc_sum += np.where(in_Es, harmonic / max(in_Es.sum() - 1, 1), 0.0)
+        hc_s = np.where(in_Es, harmonic / max(in_Es.sum() - 1, 1), 0.0)
+        bc_sum += bc_s
+        hc_sum += hc_s
+        if by_s is not None:
+            by_s.append(pd.DataFrame({"s": s, "gene": genes, "betweenness": bc_s, "closeness": hc_s}))
         bar.set_postfix_str(f"s = {s}: {sel.sum():,} edges, {time.time() - t0:.0f} s")
         if s <= 4:
             tqdm.write(f"  s = {s}: {sel.sum():,} edges, {time.time() - t0:.0f} s")
@@ -99,6 +109,8 @@ if __name__ == "__main__":
     if a.control:
         print(compare(averages(control(a.results, a.control))).to_string(index=False))
     else:
-        table = averages(pd.read_csv(a.results / "hypergraph.csv"))
+        per_s = []
+        table = averages(pd.read_csv(a.results / "hypergraph.csv"), by_s=per_s)
         table.to_csv(a.results / "centrality.csv")
+        pd.concat(per_s).to_csv(a.results / "centrality_by_s.csv.gz", index=False, float_format="%.10g")
         print(compare(table).to_string(index=False))

@@ -28,15 +28,22 @@ Only its final path was ported here.
    `uv venv .venv --python 3.15.2`, then `uv pip install --python .venv/bin/python -r requirements.txt`.
    If the Jupyter kernel is missing, register it:
    `.venv/bin/python -m ipykernel install --user --name feng2021 --display-name "feng2021 (.venv)"`.
-3. `.venv/bin/python -m pytest -q tests` must give 13 passed (about 40 s) before changing anything.
+3. `.venv/bin/python -m pytest -q tests` must give 19 passed (about 40 s) before changing anything.
 4. Read "Current state" and "To do" below. The thesis context is in `../tesis-hipergrafos` and in
    `../hipergrafo-modelo-A`, both in Spanish.
 
 ## Working conventions
 
 - **Language.** Everything in the repo is in English, because the authors read it, except
-  `julia/`, `notebooks/results.ipynb` and `notebooks/mcmc_distancia.ipynb`, which are in Spanish (the notebook by the user's decision,
-  2026-11-30). The user writes in Spanish; answer in Spanish.
+  `julia/`, `notebooks/results.ipynb`, `notebooks/mcmc_distancia.ipynb` and `presentacion/`, which are in Spanish (the notebook
+  and the slides by the user's decision, 2026-11-30). The user writes in Spanish; answer in Spanish.
+- **The slides** (`presentacion/`, beamer, ~25 min seminar for an audience that knows classical
+  networks). Figures are vector PDFs: `.venv/bin/python presentacion/extraer_figuras.py` (~1 min)
+  runs both notebooks in memory on the `feng2021` kernel with `InlineBackend.figure_formats =
+  ['png', 'pdf']` (the `.ipynb` files are not touched), then `pdflatex presentacion.tex` twice inside
+  `presentacion/` (no latexmk). Only the published Fig. 3 stays PNG (a raster from the paper).
+  Slides carry almost no text; what to say goes in `\note[itemize]`, printed interleaved
+  (`\setbeameroption{show notes}`). Re-extract after changing a notebook.
 - **Environment.**
   - `.venv` was made with uv: Python 3.15.2, `requirements.txt`.
   - The Jupyter kernel is `feng2021 (.venv)`.
@@ -53,7 +60,7 @@ Only its final path was ported here.
   2 membership, 3 vertices (MILP), 4 exact sizes (flow LP); the verification has no number.
 - **After any change to `src/` or `run.py`:**
   1. `.venv/bin/python run.py` (15–50 s), and the same with `--allow-interferon --out results/variants/with_interferon`;
-  2. `.venv/bin/python -m pytest -q tests` (13 tests over both versions; two rebuild the hypergraphs from `data/`).
+  2. `.venv/bin/python -m pytest -q tests` (19 tests: 13 over both versions, two of which rebuild the hypergraphs from `data/`, and 6 for the GSEA).
   3. Check that the sha256 in `results/run.json` is unchanged, unless the change is meant to alter
      the result.
 - **The notebook.** `notebooks/results.ipynb` reads only `results/` and `data/`. It is the source:
@@ -73,13 +80,15 @@ Only its final path was ported here.
 | Path | Role |
 |---|---|
 | `run.py` | Steps 1–4 and the verification. Writes `results/` (except centrality and the Excel). |
+| `presentacion/` | Beamer seminar, in Spanish: `presentacion.tex` (14 slides + 3 backup, notes interleaved) and `extraer_figuras.py` (vector PDFs from running the notebooks, keyed by a code fragment of each cell). `figuras/` and the PDF are git-ignored |
 | `src/inputs.py` | Paper Excel, GEO tables, step 2's threshold margins `m = min(\|z\|/2, log p / log 0.05)` |
 | `src/datahub.py` | Download the PNNL DataHub zips listed in `data/MANIFEST.txt` (sha256-checked) and parse them (`*_mRNA_DE_Test_Results.csv`) |
 | `src/candidates.py` | Step 1: DataHub comparisons, plus GEO conditions with no counterpart (r ≤ 0.9); `label()` and `STUDY_ALIASES` (GSE106523 = IFNFB001) |
 | `src/vertices.py` | Step 3: MILP. 179 vertices, min L1 to the Excel sizes, excluded studies, at most one of each `same_samples_pairs` pair, tie-break by the sum of margins |
 | `src/exact_sizes.py` | Step 4: flow LP on genes with Excel size > 0. Exact sizes, fewest changes, degrees ±3 from the fit, Fig. 3b extremes 1–566 |
 | `src/verify.py` | Verification: every checkable published number, and the Average fold change |
-| `src/centrality.py`, `src/excel.py` | Average s-betweenness / s-closeness (and the two controls); the Excel in the paper's layout |
+| `src/centrality.py`, `src/excel.py` | Average s-betweenness / s-closeness (and the two controls, and each s in `centrality_by_s.csv.gz`); the Excel in the paper's layout |
+| `src/genesets.py`, `src/gsea.py` | GSEA target sets IR and PT (rebuilt exactly as Table 1; `data/genesets/`) and the weighted ES with permutation p-values → `results/gsea.csv` (~5 min per variant) |
 | `data/` | Paper inputs, our GEO tables, 34 DataHub zips (about 0.9 GB, tracked); hashes in `MANIFEST.txt` |
 | `results/` | All outputs, tracked; `results/variants/with_interferon/` is the variant that allows interferon-only studies |
 | `notebooks/results.ipynb` | In Spanish, §0–§11: one figure per step, Figs. 2 and 3 redrawn with HyperNetX, centrality |
@@ -97,6 +106,7 @@ Only its final path was ported here.
 | Independent checks | IFIT1∩USP18 103 (paper 103); 5.98 M pairs ("nearly 6 M"); 0.87% at s = 50 (< 1%); Pearson with CLR degree 0.256 (0.25); Fig. 3b histogram L1 30, as before fitting (26–32 with its edges moved by half a degree) |
 | Average fold change sheet | Sum of squared errors 4.79 with GEO, 3.12 with PNNL (9,749 genes); Spearman 0.983 → 0.990; each of the 25 studies with PNNL counterparts lowers the error on its own |
 | Centrality vs Excel | Spearman 0.995 (betweenness), 0.998 (closeness); top 20 shared 20/20 for both; top 6 by betweenness at the paper's exact ranks; ZZZ3 10th (paper 7th). Interferon variant: 0.9955 / 0.9983, same top 20 |
+| GSEA (Figs. 4, 5) | Sets IR (GO 2019-12-09, regulates closure) and PT (Dyer 2008) = Table 1 exactly; ISG missing (interferome.org offline). Weighted ES (p = 1) on the paper's Excel reproduces Fig. 5 to ~0.02 except the CLR bars. Ours: betweenness 0.846 / 0.832 (paper 0.83 / 0.82), closeness 0.574 / 0.480 (0.58 / 0.48); Fig. 4 curves match (closeness s = 1: 0.243 / 0.136 vs 0.24 / 0.14) |
 | Controls | `src.centrality --control`. At the thresholds (before step 4): 0.981 / 0.987, top 20 19 / 20, ZZZ3 ~3,700th. Exact sizes with random memberships (seed 0): 0.958 / 0.985, top 20 16 / 18. (The 0.963 / 0.975 once quoted was the thesis' hypergraph from our own GEO processing, not this one.) |
 | Identifiability | ~10^87,000 hypergraphs on these 179 vertices share the sizes and vertex degrees; ~10^4,700 effective ones remain once the data are taken into account (Model A, β = 32). The published numbers do not identify the hypergraph; only the authors' list can. |
 
@@ -112,7 +122,7 @@ Only its final path was ported here.
   60% of genes tie in the Average fold change), §4 states the tie-break, §5 separates forced
   removals in the degree-change panel, labels no longer overlap points, and §9 types each check by name.
 - [x] Interferon variant (`results/variants/with_interferon/`), with its centrality and Excel.
-- [x] README for the authors, with six open questions (below).
+- [x] README for the authors, with eight open questions (below).
 - [x] Julia vs Python review (`julia/`): do not port this repo; Julia only pays off for the thesis'
   loop-heavy kernels.
 - [x] Pushed to GitHub.
@@ -202,7 +212,9 @@ Only its final path was ported here.
   `data/geo/log2fc_table_composition.csv`.
 - [ ] **Export per-incidence weights** (log2FC, q-value, margin) for hyperedge-dependent random walks.
 - [ ] **Sensitivity of rankings:** at the thresholds vs fitted, and across alternative MILP optima.
-- [ ] **GSEA** (the paper's Figs. 4–5). Out of scope so far.
+- [x] **GSEA** (the paper's Figs. 4–5), 2026-11-30: `src/genesets.py`, `src/gsea.py`, §10b of the notebook.
+- [ ] **ISG gene set**: retry interferome.org (offline 2026-11-30) or ask the authors (question 7). Adding
+  `data/genesets/ISG.txt` is enough; `genesets.load()` and the tests pick it up.
 
 ### Questions only the authors can answer (also in the README)
 1. The exact list of 179 conditions.
@@ -212,3 +224,5 @@ Only its final path was ported here.
 5. The ZZZ3 row: 68 vs ~6. It is consistent with ~100 unannotated probes collapsed into the last
    symbol.
 6. Whether interferon treatments without virus were vertices (we ship both versions).
+7. The 1,071 ISGs (interferome.org was offline).
+8. Whether the CLR sheets and the CLR bars of Figs. 4–5 come from the same CLR graph (the sheets do not reproduce the bars).
