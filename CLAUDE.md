@@ -124,8 +124,8 @@ Only its final path was ported here.
   `vertices.solve()` now runs a second MILP: L1 fixed at its minimum, maximize the sum of margins of
   each chosen vertex's incidences. It picks EHUH001 in both variants, which also agrees with the
   inferred log2FC table. Documented in the README (step 3 and question 1).
-  - `results/centrality.csv`, the variant's centrality and both reconstructed Excels predate this
-    change: rerun `python -m src.centrality` and `python -m src.excel` for each.
+  - Centrality and both reconstructed Excels recomputed after this change (commit e90b187): the
+    numbers under "Current state" still hold (0.9954 / 0.9983, top 20 shared, top 6 exact, ZZZ3 10th).
 - [x] **Gene symbols in six DataHub zips** (fixed in commit c2f1b32). IFNaCL001,
   IFNaIHH001, WCN002/3 and WGCN002/3 have no symbol column, and their `GeneName` is the long name.
   Only 1 compendium gene was read from each, so their 38 GEO conditions were dropped silently.
