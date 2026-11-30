@@ -5,6 +5,7 @@ scipy==1.18.1
 openpyxl==3.1.5
 # optional: results/centrality.csv (python -m src.centrality) and the tests
 networkit==11.2.2
+tqdm==4.70.1
 pytest==9.2.0
 # optional: notebooks/results.ipynb (HyperNetX 2.4 needs pandas < 3)
 hypernetx==2.4.3

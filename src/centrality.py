@@ -6,7 +6,8 @@ Definitions as in the paper (Aksoy et al. 2020), checked against the Excel's mag
   the number of hyperedges. This is the normalization of HyperNetX 2.4.3 (s_betweenness_centrality).
 - harmonic s-closeness: sum_f 1/d_s(e, f) / (|E_s| - 1), E_s = genes of size >= s; 0 outside E_s.
   This normalization follows HyperNetX 1.x; HyperNetX 2.4.3 normalizes harmonic closeness differently.
-Both are averaged over s = 1..50. Uses NetworKit; s = 1 and 2 take most of the ~6 minutes.
+Both are averaged over s = 1..50. Uses NetworKit; s = 1 and 2 take most of the ~6 minutes, so the
+progress bar's time estimate is pessimistic at first and speeds up after s = 2.
 
 Usage:  python -m src.centrality [--threads 12] [--results results/variants/with_interferon]
 Writes results/centrality.csv and prints Spearman and top-20 overlap with the Excel sheets.
@@ -21,6 +22,7 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 from scipy import stats
+from tqdm import tqdm
 
 from .inputs import RESULTS, sheets
 
@@ -39,7 +41,8 @@ def averages(hypergraph: pd.DataFrame) -> pd.DataFrame:
     A.data = np.rint(A.data).astype(np.int32)
     G, n_edges = len(genes), int((size > 0).sum())
     bc_sum, hc_sum = np.zeros(G), np.zeros(G)
-    for s in range(1, S_MAX + 1):
+    bar = tqdm(range(1, S_MAX + 1), desc="s-line graphs", unit="s")
+    for s in bar:
         t0 = time.time()
         sel = A.data >= s
         if not sel.any():
@@ -51,8 +54,9 @@ def averages(hypergraph: pd.DataFrame) -> pd.DataFrame:
         harmonic = np.array(nk.centrality.HarmonicCloseness(g, normalized=False).run().scores())
         in_Es = size >= s
         hc_sum += np.where(in_Es, harmonic / max(in_Es.sum() - 1, 1), 0.0)
+        bar.set_postfix_str(f"s = {s}: {sel.sum():,} edges, {time.time() - t0:.0f} s")
         if s <= 4:
-            print(f"  s = {s}: {sel.sum():,} edges, {time.time() - t0:.0f} s", flush=True)
+            tqdm.write(f"  s = {s}: {sel.sum():,} edges, {time.time() - t0:.0f} s")
     return pd.DataFrame({"gene": genes, "betweenness": bc_sum / S_MAX, "closeness": hc_sum / S_MAX}).set_index("gene")
 
 
