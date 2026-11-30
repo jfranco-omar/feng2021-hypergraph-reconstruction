@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 .venv/
 .ipynb_checkpoints/
+julia/salidas/mcmc/
+julia/salidas/abanico/
+julia/salidas/grafo/

@@ -204,6 +204,49 @@ Ordenados por importancia. Los números de línea son los de entonces.
   difieren entre scipy y HiGHS_jll.
 - No comparé centralidad (NetworKit en C++, ~6 min) con Graphs.jl.
 
+## Distancia RWR bajo la cadena MCMC (`distancia_hipergrafos.jl`)
+
+Un solo archivo, solo con la biblioteca estándar. Junta la distancia RWR entre hipergrafos (antes en la raíz del
+repo) con la cadena del modelo configuracional (Chodrow 2020, aristas del mismo tamaño), sobre
+`results/hypergraph.csv` (sin interferón). Las gráficas están en `notebooks/mcmc_distancia.ipynb` (Python).
+
+```
+julia --startup-file=no julia/distancia_hipergrafos.jl cadena
+julia --startup-file=no julia/distancia_hipergrafos.jl abanico
+julia --startup-file=no julia/distancia_hipergrafos.jl grafo
+```
+
+| Modo | Qué corre | Nodos | Tiempo | Salida |
+|---|---|---|---|---|
+| `cadena` | 1 cadena de 1,000,000 de pasos, una muestra cada 1000 | 1,001 | ~4 s | `salidas/mcmc/` |
+| `abanico` | 200 cadenas de 10,000 pasos desde H₀, 19 tiempos logarítmicos (10 … 10,000) | 3,801 | ~17 s | `salidas/abanico/` |
+| `grafo` | 100 cadenas de 1000 pasos desde H₀, tiempos 1, 2, 5, …, 1000; cada nodo guardado como su diferencia contra H₀ | 1,001 | ~10 s | `salidas/grafo/` |
+
+Se cambian con `clave=valor`: `pasos`, `h`, `cadenas`, `muestras`, `gamma`, `sigma`, `semilla`, `entrada`,
+`salida`. Cada salida tiene `muestras.csv` (nodo, cadena, paso, distancia al original), `distancias.npy` (todos los
+pares), `hellinger_por_semilla.npy`, `vertices.csv` y `parametros.json`. `grafo` añade `diferencias.npy` +
+`diferencias_inicio.npy` + `genes.csv` (cada nodo como incidencias ± contra H₀: 2.4 M códigos Int32, 3.8 % de guardar
+los 1,001 hipergrafos completos) y `distancia_incidencias.npy` (|Xₐ Δ X_b|, exacta). Las salidas no se versionan
+(`.gitignore`); el notebook las regenera si faltan.
+
+Resultados con γ = 0.1, σ = 1 y semilla 0:
+- d(H₀, ·) llega a una meseta de ≈ 0.019 en 20,000–50,000 pasos. Dos muestras estacionarias están a ≈ 0.0065, así
+  que el hipergrafo reconstruido queda ~3 veces más lejos de la nube del modelo que dos de sus muestras entre sí.
+- En el abanico, las cadenas salen de H₀ en direcciones casi perpendiculares y, a 10,000 pasos, ya están entre sí a
+  ≈ 0.0065, como dos muestras estacionarias, aunque todavía a ≈ 0.015 de H₀.
+- En el plano (MDS clásico; stress 0.20, 76 % de la estructura en 2D), el eje 1 es la distancia a H₀ (r = 0.998).
+  El eje 2 separa las cadenas que ya repartieron la única hiperarista del vértice de grado 1,
+  `EHUH001|PNNL|mucin_VS_mock_8h`: 13 de 200 no lo han hecho a 10,000 pasos (≈ 15 esperadas). El dibujo no conserva
+  los vecinos locales (3 %).
+- `grafo` (§7 del notebook): un `nx.Graph` con aristas a los 10 vecinos más cercanos por D más el árbol de
+  expansión mínima, dibujado con `spring_layout(seed=42)`. El **grafo** es fiel (camino más corto contra D:
+  Spearman 0.992); el **dibujo** conserva la distancia a H₀ (Spearman radial 0.96) y el orden global (0.93), pero no
+  los vecinos locales (trustworthiness 0.60, igual que MDS): las cadenas se alejan en direcciones casi
+  perpendiculares y no caben en el plano. La distancia de incidencias ordena los pares casi igual que la RWR
+  (Spearman 0.97).
+- Comprobaciones del script: grados y tamaños conservados; en `grafo`, la diferencia reconstruye el último nodo; la matriz (atajo de Bhattacharyya) coincide con el
+  cálculo directo (error ≤ 3e-10); la distancia final recalculada desde cero coincide.
+
 ## Cómo reproducir
 
 Desde la raíz del repo:
@@ -232,4 +275,6 @@ julia --startup-file=no --project=julia/benchmarks/julia julia/benchmarks/julia/
 | `benchmarks/julia/pipeline.jl` | El mismo pipeline en Julia (JuMP + HiGHS), pasadas fría y caliente |
 | `benchmarks/julia/thesis_kernels.jl` | Los mismos kernels en Julia, versión literal e idiomática |
 | `benchmarks/julia/Project.toml`, `Manifest.toml`, `setup.jl` | Entorno de Julia exacto |
+| `distancia_hipergrafos.jl` | Distancia RWR entre hipergrafos y su evolución bajo la cadena MCMC |
+| `salidas/mcmc/`, `salidas/abanico/`, `salidas/grafo/` | Salidas de `distancia_hipergrafos.jl` (no versionadas) |
 | `salidas/` | Salida cruda de cada corrida, tal cual |

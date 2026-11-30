@@ -35,7 +35,7 @@ Only its final path was ported here.
 ## Working conventions
 
 - **Language.** Everything in the repo is in English, because the authors read it, except
-  `julia/` and `notebooks/results.ipynb`, which are in Spanish (the notebook by the user's decision,
+  `julia/`, `notebooks/results.ipynb` and `notebooks/mcmc_distancia.ipynb`, which are in Spanish (the notebook by the user's decision,
   2026-11-30). The user writes in Spanish; answer in Spanish.
 - **Environment.**
   - `.venv` was made with uv: Python 3.15.2, `requirements.txt`.
@@ -85,6 +85,7 @@ Only its final path was ported here.
 | `notebooks/results.ipynb` | In Spanish, §0–§11: one figure per step, Figs. 2 and 3 redrawn with HyperNetX, centrality |
 | `tools/run_notebook_in_jupyter.py` | Development helper: run the notebook on a kernel of the user's open JupyterLab |
 | `julia/` | Review and benchmarks, in Spanish: Julia port vs Python, min-cost flow, Parquet. Read `julia/README.md` |
+| `julia/distancia_hipergrafos.jl`, `notebooks/mcmc_distancia.ipynb` | RWR distance between hypergraphs under the configuration-model MCMC. Modes `cadena` (one 1 M-step chain, ~4 s), `abanico` (200 chains × 10,000 steps from H₀, MDS, ~17 s) and `grafo` (100 chains × 1000 steps, each node stored as its incidence diff vs H₀; `nx.Graph` of 10-NN + MST drawn with spring seed 42, ~10 s). Outputs in `julia/salidas/{mcmc,abanico,grafo}/`, git-ignored; the notebook regenerates them. Julia computes; the notebook plots |
 
 ## Current state
 
@@ -189,6 +190,10 @@ Only its final path was ported here.
     was: a Barvinok–Hartigan estimate gives 10^87,021.
 
 ### Science, optional, mostly for the thesis
+- [x] **RWR distance under the configuration-model MCMC** (`julia/distancia_hipergrafos.jl`,
+  `notebooks/mcmc_distancia.ipynb`, 2026-11-30). H₀ (no interferon) plateaus at d ≈ 0.019 from the chain after
+  ~30,000 steps, ~3× the distance between two stationary samples (0.0065). The graph of hypergraphs (10-NN + MST) keeps
+  D (Spearman 0.99 on shortest paths); no 2D drawing keeps local neighbours (trustworthiness ≈ 0.6).
 - [ ] **Ensemble.** A degree- and size-preserving MCMC around the candidate, weighted by the
   margins. Check each sample with `src/verify.py`, and run centrality on a few, to put uncertainty
   intervals on the gene rankings.
