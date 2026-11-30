@@ -21,6 +21,17 @@ It grew out of a master's thesis. Two sibling folders, outside this repo, give c
 
 Only its final path was ported here.
 
+## Starting a session
+
+1. `git pull` first. The repo is also worked on from a Fedora laptop clone, so `main` may have moved.
+2. If `.venv/` is missing, create it:
+   `uv venv .venv --python 3.15.2`, then `uv pip install --python .venv/bin/python -r requirements.txt`.
+   If the Jupyter kernel is missing, register it:
+   `.venv/bin/python -m ipykernel install --user --name feng2021 --display-name "feng2021 (.venv)"`.
+3. `.venv/bin/python -m pytest -q tests` must give 13 passed (about 25 s) before changing anything.
+4. Read "Current state" and "To do" below. The thesis context is in `../tesis-hipergrafos` and in
+   `../hipergrafo-modelo-A`, both in Spanish.
+
 ## Working conventions
 
 - **Language.** Everything in the repo is in English, because the authors read it. The user writes
@@ -41,9 +52,17 @@ Only its final path was ported here.
   2. `.venv/bin/python -m pytest -q tests` (13 tests over both versions; two rebuild the hypergraphs from `data/`).
   3. Check that the sha256 in `results/run.json` is unchanged, unless the change is meant to alter
      the result.
-- **The notebook.** `notebooks/results.ipynb` reads only `results/` and `data/`. When the user has
-  JupyterLab open on port 8888, run it on a kernel of that server, through its REST/websocket API,
-  so the session stays alive for them.
+- **The notebook.** `notebooks/results.ipynb` reads only `results/` and `data/`. It is the source:
+  edit its cells directly. There is no generator script.
+  - To run it in the user's open JupyterLab, so the kernel stays alive for them, use
+    `.venv/bin/python tools/run_notebook_in_jupyter.py notebooks/results.ipynb`.
+  - JupyterLab must be started from this folder or a parent of it. Otherwise the server cannot see the
+    file and the tool stops with that message.
+  - With no server running, the tool's docstring gives the local `nbclient` command.
+  - JupyterLab appends an empty cell when the last cell is run with Shift+Enter. Do not commit that:
+    `git restore notebooks/results.ipynb`.
+- **The Excel.** `python -m src.excel` rewrites `results/*.xlsx` with new bytes even when the values
+  are equal (zip timestamps). Commit it only when the centrality or the hypergraph changed.
 
 ## Layout
 
@@ -60,6 +79,7 @@ Only its final path was ported here.
 | `data/` | Paper inputs, our GEO tables, 34 DataHub zips (about 0.9 GB, tracked); hashes in `MANIFEST.txt` |
 | `results/` | All outputs, tracked; `results/variants/with_interferon/` is the variant that allows interferon-only studies |
 | `notebooks/results.ipynb` | One figure per step, Fig. 3 redrawn with HyperNetX, centrality |
+| `tools/run_notebook_in_jupyter.py` | Development helper: run the notebook on a kernel of the user's open JupyterLab |
 | `julia/` | Review and benchmarks, in Spanish: Julia port vs Python, min-cost flow, Parquet. Read `julia/README.md` |
 
 ## Current state
@@ -83,6 +103,7 @@ Only its final path was ported here.
 - [x] Verification table, centrality (s = 1…50) and the Excel in the paper's layout with a
   *Comparison* sheet.
 - [x] Figure notebook (7 figures) on the repo's `.venv` kernel.
+- [x] Interferon variant (`results/variants/with_interferon/`), with its centrality and Excel.
 - [x] README for the authors, with six open questions (below).
 - [x] Julia vs Python review (`julia/`): do not port this repo; Julia only pays off for the thesis'
   loop-heavy kernels.
@@ -92,8 +113,8 @@ Only its final path was ported here.
 
 ### Before contacting the authors
 - [ ] **License** for the code (data licenses are already cited) and a `CITATION.cff`.
-- [ ] **README table:** mark which rows are fitted and which are independent (review finding 3,
-  below).
+- [ ] **README table:** mark which rows are fitted and which are independent (`julia/README.md`,
+  finding 3). Today the fitted rows are only explained under "Current state" here.
 - [ ] **Email the authors** (Emilie Purvine, PNNL) with the repo link and the open questions.
 
 ### Code review findings (`julia/README.md`, "Hallazgos")
@@ -106,12 +127,15 @@ Only its final path was ported here.
     inference, built around an older vertex set.
   - Ours is also today's degree-1 vertex. Before switching, check the alternative's minimum degree,
     Fig. 3b histogram and betweenness.
+  - The tie was measured before the 2026-11-30 fixes (same-samples pairs, GSE106523 alias). Recheck
+    it first: add a cut that forbids the found set at the same L1, as in
+    `julia/benchmarks/python/profile_pipeline.py`.
   - Options:
-  - a lexicographic tie-break (e.g. prefer DataHub, or the sum of margins);
-  - report the vertices common to all optima;
-  - make `test_pipeline_rebuilds_the_same_hypergraph` also accept an equal objective, since another
-    scipy/HiGHS version may break ties differently.
-- [x] **Gene symbols in six DataHub zips** (fixed on branch `fix-datahub-symbols`). IFNaCL001,
+    - a lexicographic tie-break (e.g. prefer DataHub, or the sum of margins);
+    - report the vertices common to all optima;
+    - make `test_pipeline_rebuilds_the_same_hypergraph` also accept an equal objective, since another
+      scipy/HiGHS version may break ties differently.
+- [x] **Gene symbols in six DataHub zips** (fixed in commit c2f1b32). IFNaCL001,
   IFNaIHH001, WCN002/3 and WGCN002/3 have no symbol column, and their `GeneName` is the long name.
   Only 1 compendium gene was read from each, so their 38 GEO conditions were dropped silently.
   `datahub.symbol_from_description()` now reads the symbol from `Description`; it is validated on the
