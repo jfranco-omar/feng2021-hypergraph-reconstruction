@@ -35,8 +35,8 @@ Only its final path was ported here.
 ## Working conventions
 
 - **Language.** Everything in the repo is in English, because the authors read it, except
-  `julia/` and, since commit 26e51fa, `notebooks/results.ipynb`, which are in Spanish. The user
-  writes in Spanish; answer in Spanish.
+  `julia/` and `notebooks/results.ipynb`, which are in Spanish (the notebook by the user's decision,
+  2026-11-30). The user writes in Spanish; answer in Spanish.
 - **Environment.**
   - `.venv` was made with uv: Python 3.15.2, `requirements.txt`.
   - The Jupyter kernel is `feng2021 (.venv)`.
@@ -106,7 +106,10 @@ Only its final path was ported here.
 - [x] DataHub zips and GEO tables shipped, with sha256 and provenance.
 - [x] Verification table, centrality (s = 1…50) and the Excel in the paper's layout with a
   *Comparison* sheet.
-- [x] Figure notebook (13 figures, in Spanish) on the repo's `.venv` kernel.
+- [x] Figure notebook (13 figures, in Spanish) on the repo's `.venv` kernel. Clarity pass on
+  2026-11-30: §2 says that 97% of the replaced log2FC cells are identical in both processings (so
+  60% of genes tie in the Average fold change), §4 states the tie-break, §5 separates forced
+  removals in the degree-change panel, labels no longer overlap points, and §9 types each check by name.
 - [x] Interferon variant (`results/variants/with_interferon/`), with its centrality and Excel.
 - [x] README for the authors, with six open questions (below).
 - [x] Julia vs Python review (`julia/`): do not port this repo; Julia only pays off for the thesis'
@@ -119,7 +122,6 @@ Only its final path was ported here.
 - [ ] **License** for the code (data licenses are already cited) and a `CITATION.cff`.
 - [x] **README table:** a *Kind* column marks which rows are fitted and which are independent
   (`julia/README.md`, finding 3).
-- [ ] **Decide the notebook's language.** The README sends the authors to it, and it is in Spanish.
 - [ ] **Email the authors** (Emilie Purvine, PNNL) with the repo link and the open questions.
 
 ### Code review findings (`julia/README.md`, "Hallazgos")
