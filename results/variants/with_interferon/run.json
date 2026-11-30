@@ -1,0 +1,82 @@
+{
+ "variant": "with interferon",
+ "excluded_studies": [
+  "WCN002",
+  "WCN003",
+  "WGCN002",
+  "WGCN003"
+ ],
+ "vertices": {
+  "status": "optimal",
+  "candidates_with_genes": 332,
+  "same_samples_pairs": 14,
+  "L1_at_thresholds": 3155
+ },
+ "exact_sizes_genes_with_size": {
+  "changes_vs_thresholds": 3033,
+  "added": 1726,
+  "removed": 1307,
+  "added_with_margin_below_0.5": 16,
+  "max_vertex_degree_shift": 3
+ },
+ "changes_vs_thresholds": {
+  "total": 3155,
+  "added": 1726,
+  "removed_to_fit_sizes": 1307,
+  "removed_genes_with_excel_size_0": 122,
+  "equals_L1_at_thresholds": true,
+  "largest_vertex_degree_gain": 3,
+  "largest_vertex_degree_drop": -14,
+  "vertex_with_largest_drop": "SM001|SARS@10^2pfu|24h"
+ },
+ "average_fold_change": {
+  "GEO processing only": {
+   "genes": 9749,
+   "sum of squared errors": 4.791,
+   "Spearman": 0.9825
+  },
+  "PNNL DataHub where available": {
+   "genes": 9749,
+   "sum of squared errors": 3.117,
+   "Spearman": 0.9902
+  },
+  "conditions in the table / replaced by PNNL": "252 / 164"
+ },
+ "datahub_zips": [
+  "EHUH001.zip",
+  "EHUH003.zip",
+  "EHUVEC001.zip",
+  "EU937001.zip",
+  "ICL102.zip",
+  "ICL103.zip",
+  "ICL104.zip",
+  "IFNFB001.zip",
+  "IFNaCL001.zip",
+  "IFNaIHH001.zip",
+  "IM101.zip",
+  "IM102.zip",
+  "IM103.zip",
+  "MCL001.zip",
+  "MCL002.zip",
+  "MFB001.zip",
+  "MFB002.zip",
+  "MFB003.zip",
+  "MHAE001.zip",
+  "MHAE002.zip",
+  "MHAE003.zip",
+  "MM001.zip",
+  "MMVE001.zip",
+  "MMVE002.zip",
+  "MMVE003.zip",
+  "WCB001.zip",
+  "WCN002.zip",
+  "WCN003.zip",
+  "WCT001.zip",
+  "WDC010.zip",
+  "WDC011.zip",
+  "WGCN002.zip",
+  "WGCN003.zip",
+  "WLN002.zip"
+ ],
+ "sha256_hypergraph_csv": "58229cb6cbd5558ba4834aa06348d12102aa2f504f1a5cb0d9543215802613ff"
+}

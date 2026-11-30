@@ -1,6 +1,6 @@
 """Rebuild the candidate hypergraph and check it against everything the paper publishes.
 
-Steps (about one minute; the DataHub zips must be in data/datahub/, see README):
+Steps (15-50 s depending on the machine; the DataHub zips must be in data/datahub/, see README):
   1. candidate conditions: PNNL DataHub comparisons, plus our GEO conditions with no PNNL
      counterpart (src/candidates.py);
   2. 179 vertices by integer programming against the Excel hyperedge sizes (src/vertices.py);
@@ -14,10 +14,13 @@ and average fold change per gene), candidates.csv (every candidate condition and
 is a vertex) and changes.csv (the incidences added or removed in step 3).
 
 Usage:  python run.py
+        python run.py --allow-interferon --out results/variants/with_interferon
 """
 
+import argparse
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,13 +30,14 @@ from src.candidates import candidates
 from src.exact_sizes import exact_hypergraph
 from src.inputs import DATA, RESULTS, sizes
 from src.verify import PUBLISHED, afc_per_gene, average_fold_change, hypergraph_numbers
-from src.vertices import select
+from src.vertices import EXCLUDED_STUDIES, TECHNICAL_REPLICATES_ONLY, select
 
 
-def main() -> None:
+def main(out: Path = RESULTS, allow_interferon: bool = False) -> None:
     if not datahub.zips():
         raise SystemExit("No DataHub zips in data/datahub/. Run: python -m src.datahub --download")
-    RESULTS.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+    excluded = TECHNICAL_REPLICATES_ONLY if allow_interferon else EXCLUDED_STUDIES
     print("1. candidate conditions", flush=True)
     m, origin, pnnl_fc_for = candidates()
     source = origin.drop_duplicates("condition").set_index("condition")["source"]
@@ -41,7 +45,7 @@ def main() -> None:
 
     print("2. vertices (MILP)", flush=True)
     k_all = sizes()
-    V, info_v = select(m, k_all)
+    V, info_v = select(m, k_all, excluded)
     print(f"   {info_v['status']}: {len(V)} vertices, L1 at the thresholds {info_v['L1_at_thresholds']}")
 
     print("3. exact sizes (flow LP)", flush=True)
@@ -50,35 +54,52 @@ def main() -> None:
     Y, info_y = exact_hypergraph(M, k_all[genes].to_numpy())
     print("   " + ", ".join(f"{a} {b}" for a, b in info_y.items()))
 
+    # Compare with the hypergraph at the thresholds over ALL genes, as verification.csv does: genes the
+    # Excel gives size 0 lose every incidence they had (forced removals, not part of the LP).
+    X0 = m[V] >= 1
+    Y_all = pd.DataFrame(False, index=X0.index, columns=V)
+    Y_all.loc[genes] = Y
+    sized = (k_all > 0).reindex(X0.index).to_numpy()
+    added, removed = (Y_all & ~X0).to_numpy(), (~Y_all & X0).to_numpy()
+    shift = Y_all.sum(0).to_numpy() - X0.sum(0).to_numpy()
+    changes = {"total": int(added.sum() + removed.sum()), "added": int(added.sum()),
+               "removed_to_fit_sizes": int(removed[sized].sum()),
+               "removed_genes_with_excel_size_0": int(removed[~sized].sum()),
+               "equals_L1_at_thresholds": int(added.sum() + removed.sum()) == info_v["L1_at_thresholds"],
+               "largest_vertex_degree_gain": int(shift.max()), "largest_vertex_degree_drop": int(shift.min()),
+               "vertex_with_largest_drop": V[int(shift.argmin())]}
+    print("   vs the full hypergraph at the thresholds: " + ", ".join(f"{a} {b}" for a, b in changes.items()))
+
     g_idx, c_idx = np.nonzero(Y)
     hyper = pd.DataFrame({"gene": np.array(genes)[g_idx], "condition": np.array(V)[c_idx]}).sort_values(["gene", "condition"])
-    hyper.to_csv(RESULTS / "hypergraph.csv", index=False, lineterminator="\n")
+    hyper.to_csv(out / "hypergraph.csv", index=False, lineterminator="\n")
 
     samples = pd.read_csv(DATA / "geo" / "samples.csv")
     meta = samples[~samples["is_mock"]].groupby("condition").agg(geo_series=("series", lambda s: ",".join(sorted(set(s)))),
                                                                    infected=("gsm", "size"))
-    X0 = m[V] >= 1
     vt = pd.DataFrame({"condition": V, "source": source.reindex(V).fillna("GEO").to_numpy(),
                        "study": [c.split("|")[0].split("@")[0] for c in V],
-                       "degree": Y.sum(0), "degree_at_thresholds": X0.loc[genes].sum(0).to_numpy()})
+                       "degree": Y.sum(0), "degree_at_thresholds": X0.sum(0).to_numpy(),
+                       "forced_removals": removed[~sized].sum(0)})
     vt = vt.join(meta, on="condition")
-    vt.to_csv(RESULTS / "vertices.csv", index=False, lineterminator="\n")
+    vt.to_csv(out / "vertices.csv", index=False, lineterminator="\n")
 
     # small tables for notebooks/results.ipynb (so it needs neither the DataHub zips nor the solvers)
     B = m >= 1
     pd.DataFrame({"condition": m.columns, "source": source.reindex(m.columns).fillna("GEO").to_numpy(),
                   "study": [c.split("|")[0].split("@")[0] for c in m.columns],
                   "genes_at_thresholds": B.sum(0).to_numpy(), "vertex": [c in set(V) for c in m.columns]}) \
-        .to_csv(RESULTS / "candidates.csv", index=False, lineterminator="\n")
-    x0 = M >= 1
-    gi, ci = np.nonzero(Y != x0)
-    pd.DataFrame({"gene": np.array(genes)[gi], "condition": np.array(V)[ci],
-                  "change": np.where(Y[gi, ci], "added", "removed"), "margin": M[gi, ci].round(4)}) \
-        .sort_values(["gene", "condition"]).to_csv(RESULTS / "changes.csv", index=False, lineterminator="\n")
+        .to_csv(out / "candidates.csv", index=False, lineterminator="\n")
+    gi, ci = np.nonzero(added | removed)
+    pd.DataFrame({"gene": X0.index[gi], "condition": np.array(V)[ci],
+                  "change": np.where(added[gi, ci], "added", "removed"),
+                  "reason": np.where(sized[gi], "fit sizes", "gene has Excel size 0"),
+                  "margin": m[V].to_numpy()[gi, ci].round(4)}) \
+        .sort_values(["gene", "condition"]).to_csv(out / "changes.csv", index=False, lineterminator="\n")
     afc, _, _ = afc_per_gene(pnnl_fc_for)
     genes_table = pd.DataFrame({"size_excel": k_all, "size_at_thresholds": X0.sum(1),
                                 "size_candidate": hyper.groupby("gene").size().reindex(k_all.index, fill_value=0)})
-    genes_table.join(afc.round(5)).rename_axis("gene").to_csv(RESULTS / "genes.csv", lineterminator="\n")
+    genes_table.join(afc.round(5)).rename_axis("gene").to_csv(out / "genes.csv", lineterminator="\n")
 
     print("4. verification", flush=True)
     at_thresholds = hypergraph_numbers(X0.to_numpy(), list(X0.index))
@@ -92,15 +113,20 @@ def main() -> None:
     table.index.name = "check"
     table = table.map(lambda v: f"{int(v):,}" if isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer()
                       and (abs(v) >= 1 or v == 0) else ("" if v is None or (isinstance(v, float) and v != v) else v))
-    table.to_csv(RESULTS / "verification.csv", lineterminator="\n")
+    table.to_csv(out / "verification.csv", lineterminator="\n")
     print(table.to_string())
 
-    digest = hashlib.sha256((RESULTS / "hypergraph.csv").read_bytes()).hexdigest()
-    run = {"vertices": info_v, "exact_sizes": info_y, "average_fold_change": afc,
+    digest = hashlib.sha256((out / "hypergraph.csv").read_bytes()).hexdigest()
+    run = {"variant": "with interferon" if allow_interferon else "main", "excluded_studies": sorted(excluded),
+           "vertices": info_v, "exact_sizes_genes_with_size": info_y, "changes_vs_thresholds": changes, "average_fold_change": afc,
            "datahub_zips": [p.name for p in datahub.zips()], "sha256_hypergraph_csv": digest}
-    (RESULTS / "run.json").write_text(json.dumps(run, indent=1, ensure_ascii=False) + "\n")
-    print(f"\nresults/hypergraph.csv: {len(hyper)} incidences, sha256 {digest[:16]}…")
+    (out / "run.json").write_text(json.dumps(run, indent=1, ensure_ascii=False) + "\n")
+    print(f"\n{out.relative_to(RESULTS.parent)}/hypergraph.csv: {len(hyper)} incidences, sha256 {digest[:16]}…")
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--allow-interferon", action="store_true", help="let interferon-only studies be vertices")
+    ap.add_argument("--out", type=Path, default=RESULTS, help="output folder (default results/)")
+    a = ap.parse_args()
+    main(a.out.resolve(), a.allow_interferon)

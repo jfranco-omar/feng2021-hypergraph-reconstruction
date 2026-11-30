@@ -1,19 +1,20 @@
 """Optional and slow: average s-betweenness and harmonic s-closeness, s = 1..50, vs the Excel.
 
-Definitions as in the paper (Aksoy et al. 2020) and HyperNetX 2.4, checked against the
-Excel's magnitudes:
+Definitions as in the paper (Aksoy et al. 2020), checked against the Excel's magnitudes:
 - s-line graph: one node per gene; an edge when two genes share >= s conditions.
 - s-betweenness: unnormalized betweenness (each pair once) times 2 / ((n-1)(n-2)), with n =
-  the number of hyperedges.
+  the number of hyperedges. This is the normalization of HyperNetX 2.4.3 (s_betweenness_centrality).
 - harmonic s-closeness: sum_f 1/d_s(e, f) / (|E_s| - 1), E_s = genes of size >= s; 0 outside E_s.
+  This normalization follows HyperNetX 1.x; HyperNetX 2.4.3 normalizes harmonic closeness differently.
 Both are averaged over s = 1..50. Uses NetworKit; s = 1 and 2 take most of the ~6 minutes.
 
-Usage:  python -m src.centrality [--threads 12]
+Usage:  python -m src.centrality [--threads 12] [--results results/variants/with_interferon]
 Writes results/centrality.csv and prints Spearman and top-20 overlap with the Excel sheets.
 """
 
 import argparse
 import time
+from pathlib import Path
 
 import networkit as nk
 import numpy as np
@@ -69,9 +70,10 @@ def compare(table: pd.DataFrame) -> pd.DataFrame:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--threads", type=int, default=0, help="0 = all cores")
+    ap.add_argument("--results", type=Path, default=RESULTS, help="folder with hypergraph.csv (default results/)")
     a = ap.parse_args()
     if a.threads:
         nk.setNumberOfThreads(a.threads)
-    table = averages(pd.read_csv(RESULTS / "hypergraph.csv"))
-    table.to_csv(RESULTS / "centrality.csv")
+    table = averages(pd.read_csv(a.results / "hypergraph.csv"))
+    table.to_csv(a.results / "centrality.csv")
     print(compare(table).to_string(index=False))

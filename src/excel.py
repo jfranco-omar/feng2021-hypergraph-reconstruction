@@ -11,14 +11,17 @@ Writes results/additional_file_1_reconstructed.xlsx:
 Needs results/hypergraph.csv and results/genes.csv (python run.py) and results/centrality.csv
 (python -m src.centrality).
 
-Usage:  python -m src.excel
+Usage:  python -m src.excel [--results results/variants/with_interferon]
 """
+
+import argparse
+from pathlib import Path
 
 import pandas as pd
 
 from .inputs import RESULTS, sheets
 
-OUT = RESULTS / "additional_file_1_reconstructed.xlsx"
+NAME = "additional_file_1_reconstructed.xlsx"
 
 
 def like_paper(ours: pd.Series, paper: pd.Series, genes: pd.Index | None = None) -> pd.Series:
@@ -29,11 +32,12 @@ def like_paper(ours: pd.Series, paper: pd.Series, genes: pd.Index | None = None)
     return s.iloc[order]
 
 
-def main() -> None:
+def main(folder: Path = RESULTS) -> None:
     paper = sheets()
-    hyper = pd.read_csv(RESULTS / "hypergraph.csv")
-    genes = pd.read_csv(RESULTS / "genes.csv", index_col="gene")
-    cent = pd.read_csv(RESULTS / "centrality.csv", index_col="gene")
+    hyper = pd.read_csv(folder / "hypergraph.csv")
+    genes = pd.read_csv(folder / "genes.csv", index_col="gene")
+    cent = pd.read_csv(folder / "centrality.csv", index_col="gene")
+    out_file = folder / NAME
     size = hyper.groupby("gene").size()
 
     ours = {
@@ -52,11 +56,11 @@ def main() -> None:
         comp[f"{short}_rank_ours"] = rank(ours[name]).reindex(comp.index)
     comp = comp.sort_values("betweenness_rank_paper", na_position="last").rename_axis("gene")
 
-    with pd.ExcelWriter(OUT, engine="openpyxl") as w:
+    with pd.ExcelWriter(out_file, engine="openpyxl") as w:
         for name, s in ours.items():
             s.reset_index().to_excel(w, sheet_name=name, header=False, index=False)
         comp.reset_index().to_excel(w, sheet_name="Comparison", index=False, float_format="%.6g")
-    print(f"written {OUT.relative_to(RESULTS.parent)}")
+    print(f"written {out_file.relative_to(RESULTS.parent)}")
     for name, s in ours.items():
         p = paper[name]
         common = p.index.intersection(s.dropna().index)
@@ -66,4 +70,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--results", type=Path, default=RESULTS, help="folder with the run's outputs (default results/)")
+    main(ap.parse_args().results.resolve())

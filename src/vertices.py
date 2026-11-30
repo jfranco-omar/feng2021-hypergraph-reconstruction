@@ -7,25 +7,35 @@ x in {0, 1}. We solve
 
     min  sum_g |(B x)_g - size_g|
     s.t. sum x = 179                         (the paper's vertex count, also Fig. 3b)
-         at most one of the two platform copies of each IM103 condition
-         (GEO deposited the same IM103 mouse samples twice, GSE65575 and GSE72008)
+         x_a + x_b <= 1 for every pair (a, b) that shares samples (same_samples_pairs): a GEO
+         condition and a DataHub comparison, or two GEO copies of one condition (IM103 is in
+         GSE65575 and GSE72008), with the same study, strain and time
 
 with scipy.optimize.milp (HiGHS). Absolute values use two slacks per gene.
 """
+
+from itertools import combinations
 
 import numpy as np
 import pandas as pd
 from scipy import sparse
 from scipy.optimize import Bounds, LinearConstraint, milp
 
+from .candidates import label, our_study, same_study
+
 N_VERTICES = 179
 
-# Studies that cannot be vertices, fixed by biology before looking at the fit:
-# - interferon treatments without virus (the paper's conditions are infections);
-# - studies whose replicates are technical only (one culture hybridized several times, per the
-#   GEO source_name), so their p-values do not measure the effect of the virus.
-EXCLUDED_STUDIES = {"IFNa", "IFNaCL001", "IFNaIHH001", "IFNFB001",
-                    "WCN002", "WCN003", "WGCN002", "WGCN003"}
+# Studies that cannot be vertices, decided before looking at the fit.
+# - Technical replicates only: one culture hybridized several times (GEO source_name), so their
+#   p-values measure array noise, not the virus. Allowing them breaks independent checks
+#   (IFIT1 ∩ USP18 becomes 104 and the lowest vertex degree 5, against 103 and 1 in the paper).
+TECHNICAL_REPLICATES_ONLY = {"WCN002", "WCN003", "WGCN002", "WGCN003"}
+# - Interferon treatments without virus. The paper does not settle whether they are vertices: its
+#   Methods list only infection conditions, but its GEO list includes GSE106523 (IFN-treated
+#   fibroblasts) and DataHub links IFNFB001 to the paper. Excluded in results/; allowed in
+#   results/variants/with_interferon/ (python run.py --allow-interferon).
+INTERFERON_ONLY = {"IFNa", "IFNaCL001", "IFNaIHH001", "IFNFB001"}
+EXCLUDED_STUDIES = TECHNICAL_REPLICATES_ONLY | INTERFERON_ONLY
 
 
 def solve(B: sparse.csr_matrix, k: np.ndarray, at_most_one: list[list[int]], total: int,
@@ -49,17 +59,34 @@ def solve(B: sparse.csr_matrix, k: np.ndarray, at_most_one: list[list[int]], tot
     return res.x[:n] > 0.5, ("optimal" if res.status == 0 else res.message)
 
 
-def select(m: pd.DataFrame, sizes: pd.Series) -> tuple[list[str], dict]:
+def same_samples_pairs(conds: list[str]) -> list[tuple[int, int]]:
+    """Index pairs of candidates that measure the same samples: equal (study, strain, time) labels,
+    with at least one GEO member. Two DataHub comparisons are never paired: EHUH001's mucin 0h and
+    00h share a label but are different time courses (TC1 and TC2), both legitimate."""
+    labels = [label(c) for c in conds]
+    geo = [c.split("|")[1] != "PNNL" for c in conds]
+    pairs = []
+    for i, j in combinations(range(len(conds)), 2):
+        a, b = labels[i], labels[j]
+        if a is None or b is None or not (geo[i] or geo[j]) or a[1:] != b[1:]:
+            continue
+        if not (same_study(a[0], b[0]) or same_study(b[0], a[0])):
+            continue
+        if geo[i] and geo[j] and conds[i].split("|")[0] == conds[j].split("|")[0]:
+            continue                       # two GEO conditions are paired only across GSE copies
+        pairs.append((i, j))
+    return pairs
+
+
+def select(m: pd.DataFrame, sizes: pd.Series, excluded: set[str] = EXCLUDED_STUDIES) -> tuple[list[str], dict]:
     """m: margins, genes x candidates. Returns the chosen conditions (in candidate order)."""
     B_full = m >= 1
-    conds = [c for c in m.columns if B_full[c].any() and c.split("|")[0].split("@")[0] not in EXCLUDED_STUDIES]
+    conds = [c for c in m.columns if B_full[c].any() and our_study(c) not in excluded]
     rows = B_full[conds].any(axis=1) | (sizes > 0)
     B = sparse.csr_matrix(B_full.loc[rows, conds].to_numpy().astype(float))
     k = sizes[rows].to_numpy()
-    s = pd.Series(conds)
-    im = s[s.str.startswith("IM103@")]
-    groups = [list(g.index) for _, g in im.groupby(im.str.replace(r"@GSE\d+", "", regex=True)) if len(g) > 1]
-    x, status = solve(B, k, groups, N_VERTICES)
+    pairs = same_samples_pairs(conds)
+    x, status = solve(B, k, [list(p) for p in pairs], N_VERTICES)
     chosen = [c for c, e in zip(conds, x) if e]
-    return chosen, {"status": status, "candidates_with_genes": len(conds),
+    return chosen, {"status": status, "candidates_with_genes": len(conds), "same_samples_pairs": len(pairs),
                     "L1_at_thresholds": int(np.abs(B @ x - k).sum())}

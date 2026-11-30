@@ -1,15 +1,37 @@
 {
+ "variant": "main",
+ "excluded_studies": [
+  "IFNFB001",
+  "IFNa",
+  "IFNaCL001",
+  "IFNaIHH001",
+  "WCN002",
+  "WCN003",
+  "WGCN002",
+  "WGCN003"
+ ],
  "vertices": {
   "status": "optimal",
-  "candidates_with_genes": 323,
+  "candidates_with_genes": 317,
+  "same_samples_pairs": 14,
   "L1_at_thresholds": 3160
  },
- "exact_sizes": {
+ "exact_sizes_genes_with_size": {
   "changes_vs_thresholds": 3037,
   "added": 1734,
   "removed": 1303,
   "added_with_margin_below_0.5": 16,
   "max_vertex_degree_shift": 3
+ },
+ "changes_vs_thresholds": {
+  "total": 3160,
+  "added": 1734,
+  "removed_to_fit_sizes": 1303,
+  "removed_genes_with_excel_size_0": 123,
+  "equals_L1_at_thresholds": true,
+  "largest_vertex_degree_gain": 3,
+  "largest_vertex_degree_drop": -14,
+  "vertex_with_largest_drop": "SM001|SARS@10^2pfu|24h"
  },
  "average_fold_change": {
   "GEO processing only": {

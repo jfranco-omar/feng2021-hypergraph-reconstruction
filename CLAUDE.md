@@ -37,8 +37,8 @@ Only its final path was ported here.
   run it unless the user asks. Rerun it, and `python -m src.excel`, only if `results/hypergraph.csv`
   changes. Its sha256 is in `results/run.json`.
 - **After any change to `src/` or `run.py`:**
-  1. `.venv/bin/python run.py` (about 15 s);
-  2. `.venv/bin/python -m pytest -q tests` (6 tests; one rebuilds the hypergraph from `data/`).
+  1. `.venv/bin/python run.py` (15–50 s), and the same with `--allow-interferon --out results/variants/with_interferon`;
+  2. `.venv/bin/python -m pytest -q tests` (13 tests over both versions; two rebuild the hypergraphs from `data/`).
   3. Check that the sha256 in `results/run.json` is unchanged, unless the change is meant to alter
      the result.
 - **The notebook.** `notebooks/results.ipynb` reads only `results/` and `data/`. When the user has
@@ -52,13 +52,13 @@ Only its final path was ported here.
 | `run.py` | Steps 1–4 below. Writes `results/` (except centrality and the Excel). |
 | `src/inputs.py` | Paper Excel, GEO tables, threshold margins `m = min(\|z\|/2, log p / log 0.05)` |
 | `src/datahub.py` | Download and parse the PNNL DataHub zips (`*_mRNA_DE_Test_Results.csv`) |
-| `src/candidates.py` | Step 1: DataHub comparisons, plus GEO conditions with no counterpart (r ≤ 0.9) |
-| `src/vertices.py` | Step 2: MILP. 179 vertices, at most one IM103 platform copy, min L1 to the Excel sizes |
-| `src/exact_sizes.py` | Step 3: flow LP. Exact sizes, fewest changes, degrees ±3, Fig. 3b extremes 1–566 |
+| `src/candidates.py` | Step 1: DataHub comparisons, plus GEO conditions with no counterpart (r ≤ 0.9); `label()` and `STUDY_ALIASES` (GSE106523 = IFNFB001) |
+| `src/vertices.py` | Step 2: MILP. 179 vertices, min L1 to the Excel sizes, excluded studies, at most one of each `same_samples_pairs` pair |
+| `src/exact_sizes.py` | Step 3: flow LP on genes with Excel size > 0. Exact sizes, fewest changes, degrees ±3 from the fit, Fig. 3b extremes 1–566 |
 | `src/verify.py` | Step 4: every checkable published number, and the Average fold change |
 | `src/centrality.py`, `src/excel.py` | Average s-betweenness / s-closeness; the Excel in the paper's layout |
 | `data/` | Paper inputs, our GEO tables, 34 DataHub zips (about 0.9 GB, tracked); hashes in `MANIFEST.txt` |
-| `results/` | All outputs, tracked |
+| `results/` | All outputs, tracked; `results/variants/with_interferon/` is the variant that allows interferon-only studies |
 | `notebooks/results.ipynb` | One figure per step, Fig. 3 redrawn with HyperNetX, centrality |
 | `julia/` | Review and benchmarks, in Spanish: Julia port vs Python, min-cost flow, Parquet. Read `julia/README.md` |
 
@@ -67,23 +67,23 @@ Only its final path was ported here.
 | | Result |
 |---|---|
 | Vertices | 179: 139 from DataHub, 34 SARS + 2 EIHH002 + 4 IM103-NS1trunc124 from GEO |
-| Hyperedge sizes vs Excel | L1 3,160 at the thresholds; 0 after step 3 (3,037 changed incidences out of 62,993) |
+| Hyperedge sizes vs Excel | L1 3,160 at the thresholds; 0 after step 3, with exactly 3,160 changes (the minimum): 1,734 added and 1,303 removed to fit sizes, plus 123 forced removals of 93 genes with Excel size 0 (102 on SARS vertices). Degree shift +3 / −14 (SM001 10^2 pfu 24 h) |
 | Fitted, so not evidence | 7,782 hyperedges, 1,247 of size 1, 62,993 incidences, 179 vertices, degrees 1–566 |
 | Independent checks | IFIT1∩USP18 103 (paper 103); 5.98 M pairs ("nearly 6 M"); 0.87% at s = 50 (< 1%); Pearson with CLR degree 0.256 (0.25); Fig. 3b histogram L1 26 |
 | Average fold change sheet | Sum of squared errors 4.79 with GEO, 3.12 with PNNL (9,749 genes); every one of the 22 studies improves |
-| Centrality vs Excel | Spearman 0.995 (betweenness), 0.998 (closeness); top 20 shared 20/20 for both; top 6 by betweenness at the paper's exact ranks; ZZZ3 10th (paper 7th) |
+| Centrality vs Excel | Spearman 0.995 (betweenness), 0.998 (closeness); top 20 shared 20/20 for both; top 6 by betweenness at the paper's exact ranks; ZZZ3 10th (paper 7th). Interferon variant: 0.9955 / 0.9983, same top 20 |
 | Controls | At the thresholds: 0.963 / 0.975. Exact sizes with random memberships: 0.959 / 0.985 |
 | Identifiability | ~10^87,000 hypergraphs on these 179 vertices share the sizes and vertex degrees; ~10^4,700 effective ones remain once the data are taken into account (Model A, β = 32). The published numbers do not identify the hypergraph; only the authors' list can. |
 
 ## Done
 
-- [x] Reconstruction pipeline (`run.py`), reproducible in about 15 s. Tests rebuild it incidence by
+- [x] Reconstruction pipeline (`run.py`), reproducible in 15–50 s. Tests rebuild it incidence by
   incidence.
 - [x] DataHub zips and GEO tables shipped, with sha256 and provenance.
 - [x] Verification table, centrality (s = 1…50) and the Excel in the paper's layout with a
   *Comparison* sheet.
 - [x] Figure notebook (7 figures) on the repo's `.venv` kernel.
-- [x] README for the authors, with five open questions (below).
+- [x] README for the authors, with six open questions (below).
 - [x] Julia vs Python review (`julia/`): do not port this repo; Julia only pays off for the thesis'
   loop-heavy kernels.
 - [x] Pushed to GitHub.
@@ -97,10 +97,16 @@ Only its final path was ported here.
 - [ ] **Email the authors** (Emilie Purvine, PNNL) with the repo link and the open questions.
 
 ### Code review findings (`julia/README.md`, "Hallazgos")
-- [ ] **MILP ties.** With the real DataHub candidates (checked on the laptop, 2026-11-30) the vertex MILP
+- [ ] **MILP ties (decision pending, user's call).** With the real DataHub candidates the vertex MILP
   has exactly two optimal sets with L1 3,160. They differ in one vertex:
   `WCB001|PNNL|WNVWT218A_VS_Mock_6d` (ours) or `EHUH001|PNNL|mucin_VS_mock_8h`. So far both machines
-  pick the same one. Options:
+  pick the same one.
+  - Reviewer's evidence: ours is the only vertex "out" of the inferred log2FC table
+    (`data/geo/log2fc_table_composition.csv`); the alternative is "vertex" there. That table is an
+    inference, built around an older vertex set.
+  - Ours is also today's degree-1 vertex. Before switching, check the alternative's minimum degree,
+    Fig. 3b histogram and betweenness.
+  - Options:
   - a lexicographic tie-break (e.g. prefer DataHub, or the sum of margins);
   - report the vertices common to all optima;
   - make `test_pipeline_rebuilds_the_same_hypergraph` also accept an equal objective, since another
@@ -112,10 +118,14 @@ Only its final path was ported here.
   26 zips that have both: 95.8% equal, 4.1% none, 0.1% different.
 - [x] **NaN in `candidates()`.** It uses `np.nanmax` and an explicit `else`, so a condition whose
   correlations are all NaN is kept as "no PNNL counterpart" instead of vanishing.
-- [x] **Studies excluded by rule** (`vertices.EXCLUDED_STUDIES`): interferon without virus and
-  technical-replicate-only studies. Without the rule, the fixed reading lets the MILP pick
-  IFNaIHH001 IFN 18h, WCN002 8h and WGCN002 12h. L1 improves 3,160 → 3,140, but IFIT1∩USP18 becomes
-  104 and the minimum degree 5. With the rule the hypergraph is identical to before (sha256 b2170432…).
+- [x] **Studies set aside before fitting** (`vertices.TECHNICAL_REPLICATES_ONLY`, `INTERFERON_ONLY`).
+  - Technical-replicate-only studies are always excluded. Allowing them lets the MILP pick WCN002 8h
+    and WGCN002 12h/8h, and breaks independent checks: IFIT1∩USP18 becomes 104 and the minimum degree 5.
+  - Interferon without virus is **not settled by the paper**: Methods list only infections, but
+    GSE106523 (IFN-treated fibroblasts) is among its GEO series and DataHub links IFNFB001 to it.
+    The data do not settle it either (one vertex and 204 incidences change; Fig. 3b L1 26 vs 28).
+    So there are two versions: `results/` (excluded) and `results/variants/with_interferon/`
+    (`run.py --allow-interferon --out ...`). Both are covered by the tests. Question 6 to the authors.
 - [x] **Fig. 3b minimum.** `exact_hypergraph()` raises an error if the lowest degree at the
   thresholds is not 1.
 - [ ] **Speed, optional.**
@@ -126,8 +136,16 @@ Only its final path was ported here.
 - [ ] **Tests.** Add cheap unit tests: margins at the threshold, `comparison_name`,
   `read_de_results` on a synthetic zip, `exact_sizes.solve` on a toy case, and the NaN case. Move
   `sys.path` handling to `pyproject.toml`.
+- [x] **Review of 2026-11-30, findings 1, 3, 4, 5** (none changes either hypergraph; sha256 b2170432… and 58229cb6…):
+  - 1: changes and degree shifts are now counted against the full hypergraph at the thresholds
+    (`changes.csv` has a `reason`; `vertices.csv` has `forced_removals`; `run.json` has `changes_vs_thresholds`).
+  - 3: `STUDY_ALIASES` maps GSE106523 to IFNFB001, so its interferon conditions are excluded with it.
+  - 4: `same_samples_pairs()` forbids choosing two candidates with the same study, strain and time
+    (GEO vs DataHub, or two GEO copies; never two DataHub comparisons). 14 pairs.
+  - 5: IM101 NS1-124 explained in the README (other mice, no double counting); centrality docstring
+    (closeness normalization follows HyperNetX 1.x); the zips test now fails on missing or unlisted
+    zips; run time "15–50 s".
 - [ ] **Small inconsistencies.**
-  - The `run.py` docstring says "about one minute"; the README says about 15 s.
   - The `inputs.py` docstring says z uses all 9,760 genes; in PNNL conditions it uses only the
     measured ones.
   - Validation through `assert` disappears under `python -O`.
@@ -150,3 +168,4 @@ Only its final path was ported here.
 4. EHUH001's two 0 h time courses (we follow DataHub and keep them separate).
 5. The ZZZ3 row: 68 vs ~6. It is consistent with ~100 unannotated probes collapsed into the last
    symbol.
+6. Whether interferon treatments without virus were vertices (we ship both versions).

@@ -40,6 +40,8 @@ p < 0.05), before step 4 below.
   (closeness), and the paper's top 20 is our top 20 for both. The top six genes by betweenness (ATF3,
   IFIT1, USP18, IFIT2, RSAD2, IL6) have exactly the paper's ranks. The hypergraph at the thresholds gives
   0.963 and 0.975, and a control with the exact sizes but random memberships gives 0.959 and 0.985.
+  The interferon variant (step 3) gives 0.995 and 0.998 too, with the same top 20: that choice does
+  not change the rankings.
 
 ## How it is built
 
@@ -51,21 +53,43 @@ p < 0.05), before step 4 below.
    9,760 compendium genes; a gene is in a condition when |z| ≥ 2 and q < 0.05.
 3. **The 179 vertices** (`src/vertices.py`): an integer program that chooses the conditions whose
    hyperedge sizes best match the Excel (L1), with exactly 179 vertices and at most one of the two
-   GEO copies of each IM103 condition. Two kinds of study are excluded by rule, before any fitting:
-   interferon treatments without virus (IFNa*, IFNFB001), and studies whose replicates are technical
-   only (WCN002/3, WGCN002/3), whose p-values do not measure the effect of the virus. If they are
-   allowed, the fit improves slightly (L1 3,140 instead of 3,160), but IFIT1 ∩ USP18 becomes 104 and
-   the lowest vertex degree becomes 5, against 103 and 1 in the paper.
+   GEO copies of each IM103 condition. Two kinds of study are set aside before any fitting:
+   - **Technical replicates only** (WCN002/3, WGCN002/3): one culture hybridized several times, so
+     their p-values measure array noise, not the virus. Allowing them improves the fit slightly (L1
+     3,141 instead of 3,160), but IFIT1 ∩ USP18 becomes 104 and the lowest vertex degree 5, against
+     103 and 1 in the paper. They are always excluded.
+   - **Interferon treatments without virus** (IFNa*, IFNFB001). The paper does not settle this. Its
+     Methods list only infection conditions, but its GEO list includes GSE106523 (IFN-treated
+     fibroblasts), and DataHub links IFNFB001 to the paper. The data do not settle it either.
+     Allowing them swaps one vertex (`IM103|PNNL|VN1203_VS_Mock_1d` out, `IFNaIHH001|PNNL|IFN_18h` in)
+     and changes 204 incidences (0.3%), with L1 3,155 instead of 3,160 and the same checks, except
+     Fig. 3b's histogram (L1 28 instead of 26). `results/` excludes them;
+     `results/variants/with_interferon/` is the same pipeline allowing them.
 4. **Exact sizes** (`src/exact_sizes.py`): the hypergraph closest to step 2's that has every
    Excel size exactly. It is a min-cost flow with an integral LP solution, and its constraints are:
-   - fewest changes: 3,037 of 62,993, nearly all next to a threshold;
-   - vertex degrees kept within ±3;
+   - fewest changes: 3,160, which is the L1 distance at the thresholds, so no hypergraph with these
+     vertices can need fewer. 3,037 fit the sizes of genes the Excel lists (1,734 added, 1,303
+     removed). The other 123 are forced: they are incidences of 93 genes that the Excel gives size 0.
+     Nearly all changes are next to a threshold (the forced ones have a mean margin of 1.14);
+   - vertex degrees kept within ±3 by the fit. With the forced removals, a vertex can lose up to 14
+     (`SM001|SARS@10^2pfu|24h`). 111 of the 123 forced removals fall on vertices from our GEO
+     processing, 102 of them on SARS (question 2);
    - degrees between 1 and 566, as in Fig. 3b.
+
+   `results/changes.csv` lists every change, with its reason and margin.
 
 Of the 179 vertices, 139 come from PNNL DataHub and 40 from our GEO processing:
 - 34 from the SARS-CoV studies, which are not on DataHub;
 - 2 from EIHH002, also not on DataHub;
-- 4 from the IM103 VN1203-NS1trunc124 mutant, which the DataHub IM103 does not contain.
+- 4 from the IM103 VN1203-NS1trunc124 mutant, which the DataHub IM103 does not contain. DataHub's
+  IM101 does contain a VN1203 NS1-124 mutant (1–7 d), and those vertices are also chosen. They are
+  other mice: r ≤ 0.90 between them, against 0.96–0.99 for the same samples, so nothing is counted
+  twice.
+
+Step 3 also never chooses two candidates that measure the same samples: a GEO condition and a
+DataHub comparison, or two GEO copies, with the same study, strain and time (`same_samples_pairs`
+in `src/vertices.py`; 14 pairs among the eligible candidates). GSE106523, titled "MMVE001" in GEO, holds IFNFB001's
+interferon-treated fibroblasts (r 0.998–0.999), and is treated as IFNFB001.
 
 The list is in `results/vertices.csv`.
 
@@ -88,9 +112,9 @@ the same commands. On Python 3.15, pandas 2.3.3 (required by HyperNetX 2.4) has 
 from source.
 
 - **The DataHub zips** we used (about 0.9 GB, CC BY 4.0) are included in `data/datahub/`.
-  `data/MANIFEST.txt` lists their sha256, and a test warns if they differ. If they are missing,
+  `data/MANIFEST.txt` lists their sha256. A test fails if any differs, is missing, or is not listed. If they are missing,
   `python -m src.datahub --download` fetches them.
-- **`run.py`** takes about 15 s and rewrites `results/`. It rebuilds the same hypergraph,
+- **`run.py`** takes 15–50 s, depending on the machine, and rewrites `results/`. It rebuilds the same hypergraph,
   incidence by incidence; the tests check this.
 - **`src.centrality`** writes `results/centrality.csv`: average s-betweenness and harmonic s-closeness,
   s = 1…50, as in the paper. It takes about 6 minutes, mostly s = 1 and 2.
@@ -98,6 +122,8 @@ from source.
   Additional file 1 (same sheets, no header, largest first), plus a *Comparison* sheet with the paper's
   value and rank next to ours for every gene. The CLR sheets are not included: the CLR graph is not
   part of this repository.
+- **The interferon variant:** `.venv/bin/python run.py --allow-interferon --out results/variants/with_interferon`,
+  then `python -m src.centrality` and `python -m src.excel` with `--results results/variants/with_interferon`.
 - **Figures:** `notebooks/results.ipynb` shows each step with one figure, redraws the paper's Fig. 3 with
   HyperNetX and compares the centrality rankings. It reads only `results/` and `data/`. To use the
   environment above as a Jupyter kernel, run
@@ -109,6 +135,7 @@ from source.
 | `results/vertices.csv` | The 179 conditions: source, study, degree, degree before step 4 |
 | `results/verification.csv` | The table above, generated |
 | `results/run.json` | Run summary and the sha256 of `hypergraph.csv` |
+| `results/variants/with_interferon/` | The same outputs when interferon-only studies may be vertices (step 3) |
 | `results/centrality.csv` | Average s-betweenness and harmonic s-closeness of every gene (s = 1…50) |
 | `results/additional_file_1_reconstructed.xlsx` | Our Additional file 1, in the paper's layout, plus a gene-by-gene *Comparison* sheet |
 | `results/genes.csv`, `candidates.csv`, `changes.csv` | Small tables behind the notebook's figures |
@@ -127,10 +154,13 @@ from source.
    settle the vertices exactly.
 2. **SARS-CoV (SCL005, SCL006, SCL008, SM001, SM012; 34 vertices here).** Their DataHub pages say
    "New uploads pending", and there are no zips. BV-BRC has these experiments only as lists of
-   DE genes. Could you share the processed results used in the paper?
+   DE genes. Could you share the processed results used in the paper? Our processing of them likely
+   differs from yours: 102 of the 123 incidences that we remove because the Excel gives their gene
+   size 0 lie on SARS vertices.
 3. **IM103.** GEO has IM103 with VN1203 and VN1203-NS1trunc124 (GSE65575 and GSE72008, the same
    mouse samples on two platforms). DataHub's IM103 has CA04, VN1203 and VN1203-PB2-627E, and its
-   VN1203 differs from GEO's (r ≈ 0.86). Which one did the paper use?
+   VN1203 differs from GEO's (r ≈ 0.86). Which one did the paper use? (DataHub's IM101 has an
+   NS1-124 mutant too, from other mice.)
 4. **EHUH001 at 0 h** has two time courses (TC1 "0h" and TC2 "00h"), each with its own mocks.
    We treat them as separate conditions, as DataHub does.
 5. **ZZZ3.** The Excel gives it size 68, an Average fold change of 1.33 and betweenness rank 7. Every
@@ -138,6 +168,9 @@ from source.
    gene. A pseudo-gene that takes, in each condition, the most significant of ~100 unannotated
    probes reproduces both 68/179 and 1.33. Could unannotated probes have been collapsed into the
    last symbol in alphabetical order?
+
+6. **Interferon-only conditions.** Were interferon treatments without virus (e.g. IFNaIHH001,
+   IFNFB001, GSE106523) vertices of the hypergraph? We provide both versions (step 3).
 
 ## Provenance and license of the inputs
 

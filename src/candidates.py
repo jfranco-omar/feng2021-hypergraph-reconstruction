@@ -12,15 +12,54 @@ Why PNNL first: with PNNL's results, the L1 distance to the Excel hyperedge size
 neither thresholds nor vertices) is matched 35% better.
 """
 
+import re
+
 import numpy as np
 import pandas as pd
 
 from . import datahub
 from .inputs import geo_tables, margins
 
+# GEO series whose samples belong to another DataHub study than their titles say.
+# GSE106523 ("MMVE001_..." titles) holds IFNFB001's interferon-treated fibroblasts: its six
+# conditions correlate 0.998-0.999 with the IFNFB001 comparisons.
+STUDY_ALIASES = {"MMVE001@GSE106523": "IFNFB001"}
+
 
 def our_study(condition: str) -> str:
-    return condition.split("|")[0].split("@")[0]
+    """Study code of a condition name, GEO ('IM103@GSE65575|...') or DataHub ('IM103|PNNL|...')."""
+    prefix = condition.split("|")[0]
+    return STUDY_ALIASES.get(prefix, prefix.split("@")[0])
+
+
+def label(condition: str) -> tuple[str, str, float] | None:
+    """(study, strain, hours) of a condition, comparable across GEO and DataHub names.
+
+    GEO:    'IM103@GSE65575|VN1203-NS1trunc124|48h' -> ('IM103', 'vn1203ns1trunc124', 48)
+            (a dose stays in the strain: SM001 at 10^2 and 10^3 pfu are different conditions)
+    DataHub: 'IM103|PNNL|VN1203_VS_Mock_2d' -> ('IM103', 'vn1203', 48); 'EHUH001|PNNL|mucin_VS_mock_00h'
+            -> ('EHUH001', 'mucin', 0). The strain is what precedes '_VS_' or the time token, without a
+            leading study code. Returns None if no time can be read.
+    """
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+    parts = condition.split("|")
+    study = our_study(condition)
+    if len(parts) == 3 and parts[1] == "PNNL":
+        tokens = parts[2].split("_")
+        times = [i for i, t in enumerate(tokens) if re.fullmatch(r"\d+(h|hr|hrs|d)", t, re.I)]
+        if not times:
+            return None
+        t = tokens[times[-1]]
+        hours = float(re.match(r"\d+", t).group()) * (24 if t.lower().endswith("d") else 1)
+        vs = [i for i, tok in enumerate(tokens) if tok.upper() == "VS"]
+        strain = tokens[:vs[0]] if vs else tokens[:times[-1]]
+        if strain and norm(strain[0]) == norm(study):
+            strain = strain[1:]
+        return study, norm("".join(strain)), hours
+    if len(parts) == 3:
+        r = re.fullmatch(r"(\d+(?:\.\d+)?)h", parts[2])
+        return (study, norm(parts[1]), float(r.group(1))) if r else None
+    return None
 
 
 def same_study(datahub_code: str, study: str) -> bool:
