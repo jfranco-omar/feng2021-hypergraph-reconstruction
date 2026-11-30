@@ -35,12 +35,11 @@ p < 0.05), before step 4 below.
 - **Average fold change sheet.** It depends on neither the thresholds nor the vertices. With PNNL's
   log2FC instead of ours, the error drops from 4.81 to 3.12 and Spearman rises from 0.982 to 0.990.
   Every one of the 22 studies improves. Our reading is that the paper used PNNL's processing.
-- **Hypergraph centrality sheets** (average s-betweenness and harmonic s-closeness, s = 1…50). These
-  were measured in the exploration on a closely related hypergraph: same data and vertices, exact
-  sizes, but without the vertex-degree constraints of step 4. It gives Spearman 0.996 and 0.998
-  against the Excel, with the same top 20, against 0.963 and 0.975 for the hypergraph at the
-  thresholds. A control with the exact sizes but random memberships gives 0.959 and 0.985. For this
-  exact file, run `python -m src.centrality` (about 6 minutes).
+- **Hypergraph centrality sheets** (average s-betweenness and harmonic s-closeness, s = 1…50,
+  `results/centrality.csv`). Spearman against the Excel is **0.995** (betweenness) and **0.998**
+  (closeness), and the paper's top 20 is our top 20 for both. The top six genes by betweenness (ATF3,
+  IFIT1, USP18, IFIT2, RSAD2, IL6) have exactly the paper's ranks. The hypergraph at the thresholds gives
+  0.963 and 0.975, and a control with the exact sizes but random memberships gives 0.959 and 0.985.
 
 ## How it is built
 
@@ -68,24 +67,37 @@ The list is in `results/vertices.csv`.
 
 ## Reproduce
 
-Python ≥ 3.12. Run from the repository root:
+Results were produced with Python 3.15.2 and the versions pinned in `requirements.txt`. With
+[uv](https://docs.astral.sh/uv/), from the repository root:
 
 ```
-pip install -r requirements.txt
-python -m src.datahub --download
-python run.py
-python -m pytest tests
+uv venv .venv --python 3.15.2
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python run.py
+.venv/bin/python -m pytest -q tests
+.venv/bin/python -m src.centrality
+.venv/bin/python -m src.excel
 ```
 
-- **The DataHub zips** we used (about 0.9 GB, CC BY 4.0) are included in `data/datahub/`, so the
-  download step is only needed if they are missing. `data/MANIFEST.txt` lists their sha256, and a test
-  warns if they differ.
+With plain `pip`, use `python -m venv .venv` and `.venv/bin/pip install -r requirements.txt`, then run
+the same commands. On Python 3.15, pandas 2.3.3 (required by HyperNetX 2.4) has no wheel and is built
+from source.
+
+- **The DataHub zips** we used (about 0.9 GB, CC BY 4.0) are included in `data/datahub/`.
+  `data/MANIFEST.txt` lists their sha256, and a test warns if they differ. If they are missing,
+  `python -m src.datahub --download` fetches them.
 - **`run.py`** takes about 15 s and rewrites `results/`. It rebuilds the same hypergraph,
-  incidence by incidence.
-- **Optional:** `python -m src.centrality` writes `results/centrality.csv` and compares it with the
-  Excel sheets (about 6 minutes; needs `networkit`).
-- **Figures:** `notebooks/results.ipynb` shows each step with one figure and redraws the paper's Fig. 3
-  with HyperNetX next to the published one. It reads only `results/` and `data/` and runs in about 10 s.
+  incidence by incidence; the tests check this.
+- **`src.centrality`** writes `results/centrality.csv`: average s-betweenness and harmonic s-closeness,
+  s = 1…50, as in the paper. It takes about 6 minutes, mostly s = 1 and 2.
+- **`src.excel`** writes `results/additional_file_1_reconstructed.xlsx`, laid out like the paper's
+  Additional file 1 (same sheets, no header, largest first), plus a *Comparison* sheet with the paper's
+  value and rank next to ours for every gene. The CLR sheets are not included: the CLR graph is not
+  part of this repository.
+- **Figures:** `notebooks/results.ipynb` shows each step with one figure, redraws the paper's Fig. 3 with
+  HyperNetX and compares the centrality rankings. It reads only `results/` and `data/`. To use the
+  environment above as a Jupyter kernel, run
+  `.venv/bin/python -m ipykernel install --user --name feng2021 --display-name "feng2021 (.venv)"`.
 
 | Path | Content |
 |---|---|
@@ -93,8 +105,10 @@ python -m pytest tests
 | `results/vertices.csv` | The 179 conditions: source, study, degree, degree before step 4 |
 | `results/verification.csv` | The table above, generated |
 | `results/run.json` | Run summary and the sha256 of `hypergraph.csv` |
+| `results/centrality.csv` | Average s-betweenness and harmonic s-closeness of every gene (s = 1…50) |
+| `results/additional_file_1_reconstructed.xlsx` | Our Additional file 1, in the paper's layout, plus a gene-by-gene *Comparison* sheet |
 | `results/genes.csv`, `candidates.csv`, `changes.csv` | Small tables behind the notebook's figures |
-| `notebooks/results.ipynb` | The figures: processing, membership, vertices, exact sizes, Fig. 3 with HyperNetX |
+| `notebooks/results.ipynb` | The figures: processing, membership, vertices, exact sizes, Fig. 3 with HyperNetX, centrality |
 | `data/paper/` | Additional file 1 (unmodified), the published Fig. 3 and its digitized panel b |
 | `data/geo/` | Our GEO processing (log2FC, adjusted p, sample table), with provenance in `data/MANIFEST.txt` |
 | `src/` | One module per step |
