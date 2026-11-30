@@ -1,0 +1,88 @@
+"""Rebuild the candidate hypergraph and check it against everything the paper publishes.
+
+Steps (about one minute; the DataHub zips must be in data/datahub/, see README):
+  1. candidate conditions: PNNL DataHub comparisons, plus our GEO conditions with no PNNL
+     counterpart (src/candidates.py);
+  2. 179 vertices by integer programming against the Excel hyperedge sizes (src/vertices.py);
+  3. exact sizes with the fewest changes, vertex degrees kept, Fig. 3b's extremes
+     (src/exact_sizes.py);
+  4. verification table (src/verify.py).
+
+Writes results/hypergraph.csv, results/vertices.csv, results/verification.csv and
+results/run.json.
+
+Usage:  python run.py
+"""
+
+import hashlib
+import json
+
+import numpy as np
+import pandas as pd
+
+from src import datahub
+from src.candidates import candidates
+from src.exact_sizes import exact_hypergraph
+from src.inputs import DATA, RESULTS, sizes
+from src.verify import PUBLISHED, average_fold_change, hypergraph_numbers
+from src.vertices import select
+
+
+def main() -> None:
+    if not datahub.zips():
+        raise SystemExit("No DataHub zips in data/datahub/. Run: python -m src.datahub --download")
+    RESULTS.mkdir(exist_ok=True)
+    print("1. candidate conditions", flush=True)
+    m, origin, pnnl_fc_for = candidates()
+    source = origin.drop_duplicates("condition").set_index("condition")["source"]
+    print(f"   {m.shape[1]} candidates: " + ", ".join(f"{n} {s}" for s, n in source.reindex(m.columns).value_counts().items()))
+
+    print("2. vertices (MILP)", flush=True)
+    k_all = sizes()
+    V, info_v = select(m, k_all)
+    print(f"   {info_v['status']}: {len(V)} vertices, L1 at the thresholds {info_v['L1_at_thresholds']}")
+
+    print("3. exact sizes (flow LP)", flush=True)
+    genes = list(k_all.index[k_all > 0])
+    M = m.loc[genes, V].to_numpy()
+    Y, info_y = exact_hypergraph(M, k_all[genes].to_numpy())
+    print("   " + ", ".join(f"{a} {b}" for a, b in info_y.items()))
+
+    g_idx, c_idx = np.nonzero(Y)
+    hyper = pd.DataFrame({"gene": np.array(genes)[g_idx], "condition": np.array(V)[c_idx]}).sort_values(["gene", "condition"])
+    hyper.to_csv(RESULTS / "hypergraph.csv", index=False, lineterminator="\n")
+
+    samples = pd.read_csv(DATA / "geo" / "samples.csv")
+    meta = samples[~samples["is_mock"]].groupby("condition").agg(geo_series=("series", lambda s: ",".join(sorted(set(s)))),
+                                                                   infected=("gsm", "size"))
+    X0 = m[V] >= 1
+    vt = pd.DataFrame({"condition": V, "source": source.reindex(V).fillna("GEO").to_numpy(),
+                       "study": [c.split("|")[0].split("@")[0] for c in V],
+                       "degree": Y.sum(0), "degree_at_thresholds": X0.loc[genes].sum(0).to_numpy()})
+    vt = vt.join(meta, on="condition")
+    vt.to_csv(RESULTS / "vertices.csv", index=False, lineterminator="\n")
+
+    print("4. verification", flush=True)
+    at_thresholds = hypergraph_numbers(X0.to_numpy(), list(X0.index))
+    ours = hypergraph_numbers(Y, genes)
+    table = pd.DataFrame({"published": PUBLISHED, "at the thresholds, before fitting sizes": at_thresholds,
+                          "candidate hypergraph": ours})
+    afc = average_fold_change(pnnl_fc_for)
+    for label in ("GEO processing only", "PNNL DataHub where available"):
+        table.loc[f"Average fold change sheet, sum of squared errors ({label})"] = ["0 (sheet)", "", afc[label]["sum of squared errors"]]
+        table.loc[f"Average fold change sheet, Spearman ({label})"] = [1, "", afc[label]["Spearman"]]
+    table.index.name = "check"
+    table = table.map(lambda v: f"{int(v):,}" if isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer()
+                      and (abs(v) >= 1 or v == 0) else ("" if v is None or (isinstance(v, float) and v != v) else v))
+    table.to_csv(RESULTS / "verification.csv", lineterminator="\n")
+    print(table.to_string())
+
+    digest = hashlib.sha256((RESULTS / "hypergraph.csv").read_bytes()).hexdigest()
+    run = {"vertices": info_v, "exact_sizes": info_y, "average_fold_change": afc,
+           "datahub_zips": [p.name for p in datahub.zips()], "sha256_hypergraph_csv": digest}
+    (RESULTS / "run.json").write_text(json.dumps(run, indent=1, ensure_ascii=False) + "\n")
+    print(f"\nresults/hypergraph.csv: {len(hyper)} incidences, sha256 {digest[:16]}…")
+
+
+if __name__ == "__main__":
+    main()

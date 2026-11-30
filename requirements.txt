@@ -1,0 +1,8 @@
+# Versions used to produce results/ (Python 3.15.2, macOS arm64).
+numpy==2.5.4
+pandas==2.3.3
+scipy==1.18.1
+openpyxl==3.1.5
+# optional: results/centrality.csv (python -m src.centrality) and the tests
+networkit==11.2.2
+pytest==9.2.0

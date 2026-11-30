@@ -1,0 +1,126 @@
+# Reconstructing the hypergraph of Feng et al. (2021)
+
+This repository rebuilds, from public data, the gene × condition hypergraph of
+
+> Feng S, Heath E, Jefferson B, … Purvine E. *Hypergraph models of biological networks to identify
+> genes critical to pathogenic viral response.* BMC Bioinformatics 22:287 (2021).
+> https://doi.org/10.1186/s12859-021-04197-2
+
+The paper publishes each gene's hyperedge size (Additional file 1), but not the 179 conditions or
+which conditions each gene contains. We combined PNNL's own differential-expression results (PNNL
+DataHub, Omics-LHV) with our processing of the GEO series that DataHub lacks. The result,
+`results/hypergraph.csv`, matches every published number we can check.
+
+It was built for a master's thesis. We would be grateful if the authors could confirm it or
+correct it. The questions that only the authors can answer are at the end.
+
+## The result
+
+| Check | Published | Before fitting sizes¹ | **This hypergraph** |
+|---|---|---|---|
+| Hyperedge sizes, L1 distance to the Excel | 0 | 3,160 | **0** |
+| Hyperedges / genes of size 1 / incidences | 7,782 / 1,247 / 62,993 | 7,768 / 1,240 / 62,685 | **7,782 / 1,247 / 62,993** |
+| IFIT1 ∩ USP18 (p. 7) | 103 | 102 | **103** |
+| Pairs of genes that intersect (p. 8) | "nearly 6 million" | 5.96 M | **5.98 M** |
+| Genes sharing ≥ 50 conditions with another | "< 1%" | 0.90% | **0.87%** |
+| Pearson(# intersecting genes, CLR degree) (p. 8) | 0.25 | 0.250 | **0.256** |
+| Vertices; min / max vertex degree (Fig. 3b) | 179; 1 / 566 | 179; 1 / 567 | **179; 1 / 566** |
+| Fig. 3b histogram, L1 to the digitized bars | 0 | 32 | **26** |
+
+¹ The same 179 vertices with the paper's thresholds applied as stated (|z| ≥ 2 and adjusted
+p < 0.05), before step 4 below.
+
+**Two independent checks** (neither was used to build the hypergraph):
+
+- **Average fold change sheet.** It depends on neither the thresholds nor the vertices. With PNNL's
+  log2FC instead of ours, the error drops from 4.81 to 3.12 and Spearman rises from 0.982 to 0.990.
+  Every one of the 22 studies improves. Our reading is that the paper used PNNL's processing.
+- **Hypergraph centrality sheets** (average s-betweenness and harmonic s-closeness, s = 1…50). These
+  were measured in the exploration on a closely related hypergraph: same data and vertices, exact
+  sizes, but without the vertex-degree constraints of step 4. It gives Spearman 0.996 and 0.998
+  against the Excel, with the same top 20, against 0.963 and 0.975 for the hypergraph at the
+  thresholds. A control with the exact sizes but random memberships gives 0.959 and 0.985. For this
+  exact file, run `python -m src.centrality` (about 6 minutes).
+
+## How it is built
+
+1. **Candidate conditions** (`src/candidates.py`): every virus-vs-time-matched-mock comparison in
+   the DataHub zips of 33 studies (`*_mRNA_DE_Test_Results.csv`; log2FC and q-value per probe).
+   For each comparison and gene we keep the probe with the smallest q-value. Our GEO conditions
+   enter only where DataHub has no counterpart (log2FC correlation ≤ 0.9).
+2. **Membership** as in the paper's Methods: z-score of log2FC within each condition over the
+   9,760 compendium genes; a gene is in a condition when |z| ≥ 2 and q < 0.05.
+3. **The 179 vertices** (`src/vertices.py`): an integer program that chooses the conditions whose
+   hyperedge sizes best match the Excel (L1), with exactly 179 vertices and at most one of the two
+   GEO copies of each IM103 condition.
+4. **Exact sizes** (`src/exact_sizes.py`): the hypergraph closest to step 2's that has every
+   Excel size exactly. It is a min-cost flow with an integral LP solution, and its constraints are:
+   - fewest changes: 3,037 of 62,993, nearly all next to a threshold;
+   - vertex degrees kept within ±3;
+   - degrees between 1 and 566, as in Fig. 3b.
+
+Of the 179 vertices, 139 come from PNNL DataHub and 40 from our GEO processing:
+- 34 from the SARS-CoV studies, which are not on DataHub;
+- 2 from EIHH002, also not on DataHub;
+- 4 from the IM103 VN1203-NS1trunc124 mutant, which the DataHub IM103 does not contain.
+
+The list is in `results/vertices.csv`.
+
+## Reproduce
+
+Python ≥ 3.12. Run from the repository root:
+
+```
+pip install -r requirements.txt
+python -m src.datahub --download
+python run.py
+python -m pytest tests
+```
+
+- **The download** fetches about 0.9 GB into `data/datahub/`, which is not tracked by git.
+  `data/MANIFEST.txt` lists the sha256 of the zips we used, and a test warns if DataHub changes them.
+- **`run.py`** takes about 15 s and rewrites `results/`. It rebuilds the same hypergraph,
+  incidence by incidence.
+- **Optional:** `python -m src.centrality` writes `results/centrality.csv` and compares it with the
+  Excel sheets (about 6 minutes; needs `networkit`).
+
+| Path | Content |
+|---|---|
+| `results/hypergraph.csv` | The hypergraph: one row per (gene, condition), 62,993 rows |
+| `results/vertices.csv` | The 179 conditions: source, study, degree, degree before step 4 |
+| `results/verification.csv` | The table above, generated |
+| `results/run.json` | Run summary and the sha256 of `hypergraph.csv` |
+| `data/paper/` | Additional file 1 (unmodified) and the digitized Fig. 3b |
+| `data/geo/` | Our GEO processing (log2FC, adjusted p, sample table), with provenance in `data/MANIFEST.txt` |
+| `src/` | One module per step |
+
+**Condition names.** DataHub conditions keep PNNL's column names, e.g.
+`ICL103|PNNL|X627E_24hr` comes from `ICL103_mRNA_DE_Test_Results.csv`. GEO conditions are
+`study|strain[@dose]|time`, parsed from the GEO sample titles, e.g. `SM001|SARS@10^3pfu|96h`.
+
+## Questions for the authors
+
+1. **The 179 conditions.** Is the list in `results/vertices.csv` close to yours? Your list would
+   settle the vertices exactly.
+2. **SARS-CoV (SCL005, SCL006, SCL008, SM001, SM012; 34 vertices here).** Their DataHub pages say
+   "New uploads pending", and there are no zips. BV-BRC has these experiments only as lists of
+   DE genes. Could you share the processed results used in the paper?
+3. **IM103.** GEO has IM103 with VN1203 and VN1203-NS1trunc124 (GSE65575 and GSE72008, the same
+   mouse samples on two platforms). DataHub's IM103 has CA04, VN1203 and VN1203-PB2-627E, and its
+   VN1203 differs from GEO's (r ≈ 0.86). Which one did the paper use?
+4. **EHUH001 at 0 h** has two time courses (TC1 "0h" and TC2 "00h"), each with its own mocks.
+   We treat them as separate conditions, as DataHub does.
+5. **ZZZ3.** The Excel gives it size 68, an Average fold change of 1.33 and betweenness rank 7. Every
+   processing we tried gives size ≈ 6 and an AFC of ≈ 0.47, and its CLR sheets are those of a quiet
+   gene. A pseudo-gene that takes, in each condition, the most significant of ~100 unannotated
+   probes reproduces both 68/179 and 1.33. Could unannotated probes have been collapsed into the
+   last symbol in alphabetical order?
+
+## Provenance and license of the inputs
+
+- **Additional file 1** and **Fig. 3** are from the paper (CC BY 4.0).
+- **DataHub data** are PNNL's (DOIs on each dataset page, e.g. 10.25584/LHVEHUH001/1661905).
+- **Our GEO processing** comes from the thesis repository `tesis-hipergrafos`, commit 3908060.
+  It uses limma-equivalent moderated t-tests against time-matched mocks, Benjamini–Hochberg per
+  condition, and the most significant probe per gene. Details and file hashes are in
+  `data/MANIFEST.txt`.

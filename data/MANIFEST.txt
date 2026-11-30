@@ -1,0 +1,53 @@
+Inputs shipped in data/ (sha256, then provenance).
+
+data/datahub/ is not shipped: python -m src.datahub --download fetches the PNNL DataHub zips
+(https://g-83fdd0.1beed.03c0.data.globus.org/LHV/<STUDY>.zip; downloaded 2026-11-30).
+
+df9f317a0e44f27820052b79b21405e05d66669c6a076ed53e24c40de06a03d1  paper/additional_file_1.xlsx
+    Additional file 1 of Feng et al. 2021, BMC Bioinformatics 22:287 (CC BY 4.0), unmodified.
+ffecb3a204d60af83a36c302633065eb2122b17f55af932c2dcab4810bbc0761  paper/fig3b_counts.csv
+    Fig. 3b of the paper, digitized from the published figure (bar heights are integers: max deviation 0.043; sum 179).
+61e94ca41328d6d25a4efd33c6f4ac961ed089be3616c6f7709e1e8e50978cf3  geo/log2fc.csv.gz
+    Our processing of the 27 GEO series (limma, time-matched mocks, BH per condition, most significant probe per gene), 9,760 genes x 382 conditions. Thesis repo tesis-hipergrafos, commit 3908060, results_condiciones/compendium_log2fc.pkl, exported at full precision.
+8665354e3c6815fa4d89e605c5bf0ba2976385a98622ad529266b105c0b4af89  geo/padj.csv.gz
+    Same, adjusted p-values (compendium_padj.pkl).
+cc315e5d8752ddc7a9a2b530efe6e8153f1640351fcd9789f0fd67c20156ca94  geo/samples.csv
+    Every GEO mRNA sample with its parsed study, strain, dose, time and condition (thesis repo, results_condiciones/condiciones.csv).
+6bb99c98bdb093ced27eb4eae65d972adc9f78c939ab177587c2d0433e25dc48  geo/log2fc_table_composition.csv
+    Conditions of the paper's log2FC table inferred in the thesis repo: 179 vertices + 73 'silent' conditions (results_condiciones/compendio_condiciones.csv). Used only for the Average fold change check.
+
+DataHub zips used for results/ (sha256):
+7d61279dcf12afba23012b9dc8e9d79fb29297d691378e12a64125ef701c4ac9  datahub/EHUH001.zip
+608950254ca05b1f58365d1e78cf8b250a58c39ef02f9bbf102411d2bb02adb8  datahub/EHUH003.zip
+b69dc9123df493a373d08d6a2a31984ba274ce25382bcee1b4dc0827285c12cb  datahub/EHUVEC001.zip
+055f64ddd1b683ed8c2b4c2f5cb9f6e3a5a6f0e5c97651eb74fba999cf0292fa  datahub/EU937001.zip
+6e1ff327bf3a1a04bd01da4ce96770b6de67ffaf4e33da6d8c74b05eafca9ddc  datahub/ICL102.zip
+94b3d0aa6c0999cedbc4264ba0a2d537f7a2b0b2494e8d895dd92d515722dcd2  datahub/ICL103.zip
+d9cc1726e03fb12edc753a084c9462ae92a82c76dce3ffe2fb22789dbcdb7f2a  datahub/ICL104.zip
+175bbb55264624ebba79b8ca3a1e0b4f4b81078a7e5cca6849a53d2d55369f7a  datahub/IFNFB001.zip
+f5267ec120e6a9391b9f2b954b22e8830f34450daf8f060949be721be563a983  datahub/IFNaCL001.zip
+f87fd19b8608b8210d04804a2f2778ff0bd3dbbf6ea3dec7684fcbe816be9767  datahub/IFNaIHH001.zip
+9045775e1fbf0c8f110a99ae808f84749c177bedf8d2b7da76ea463ec06dd1f8  datahub/IM101.zip
+7823044847fe16d1cdbcf96ccca23a1bc8fe341236aa23064e797651225d2935  datahub/IM102.zip
+3f6d3a37cae20059210e1796e7cd0941cc89fe56a99b8c7fb3448f7116a07ec6  datahub/IM103.zip
+c9ebd33461257dd1975d72c7593378edc73607ee3e67a667e52a320f888fcd75  datahub/MCL001.zip
+f6a87d849b4f7c0baca41f3efcee529cd03d5c18301b1e3faca978bb38b8bfd1  datahub/MCL002.zip
+f778b640bd7884c334da150a32301e677ce0c8c660d3dae5837e157d8639880a  datahub/MFB001.zip
+1b877e4af9682a184fc40187b59472ed1b2051a4689d4b49a9ed274c3766efa4  datahub/MFB002.zip
+b740b8534bbe6a6b2371440615ff699dd4cca4b45953e62d45c653f074657bea  datahub/MFB003.zip
+3904e12e1b7f1f9be3f31c9a1844d04378b19dabf1558b30b24af4886ef05486  datahub/MHAE001.zip
+a713a5adea31bae28443378aa4af6978b9f87d0225a5c0c64d57c72af2ec0367  datahub/MHAE002.zip
+0bbe70823759e93b7db13cccd59769c5705075c298043508238c524a50cadce3  datahub/MHAE003.zip
+8a28806916f027f8b43aa0d4e78ddfe80fa8838fbf36a48b8c6ee0754a06489a  datahub/MM001.zip
+b5b5147ad1b9a50d5ce3aba45da9814cdfb6459fb3a01ee4c20ae20c43623a1d  datahub/MMVE001.zip
+87a0b4027f26b15c205d6fa681a4254b01201ddaccce3db3d49f10570c305c47  datahub/MMVE002.zip
+8759b7c187e8fa55b60defbcb8e532ae5bb3d34ba755cbb55b46dd72ba0f43f5  datahub/MMVE003.zip
+fb5796eb0fc6547c0e4d71565504b9c8841786a21981a3766510ea333f6f8fef  datahub/WCB001.zip
+0d2d7eac1b9bd0c532ccc1f5c16371e8260f1d364f8211b717243ee7157d7a28  datahub/WCN002.zip
+2dbbcff94e846b44d1de097cd0e4e7854c7a4aaea487eb7ade14492d892eeed3  datahub/WCN003.zip
+9f742e1a7fb97b09ae2c2cce9ad471b077414b76f92aa721ff3b95b4df04ab70  datahub/WCT001.zip
+226a649ed496c81bab87b757e7f856e6b78db9fabbfcfb4280310a58ebff56fb  datahub/WDC010.zip
+02270bc193dcb44c93c051d87e20030e56819b4e4bacb01172a45799168b2bd5  datahub/WDC011.zip
+ac1e010d22e67cd1e44802a199d4be7b32f4e74719dc47ae039bf0d05d5d5ba1  datahub/WGCN002.zip
+46aa48a318b21973d6a36bd7cabd63b96c28299034b9182a8efb6daa46f8d121  datahub/WGCN003.zip
+511699e725d04c3271d78e09fd8635f06d53246197dd5f4f3409abbd14ff0fee  datahub/WLN002.zip

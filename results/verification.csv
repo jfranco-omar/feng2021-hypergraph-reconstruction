@@ -1,0 +1,17 @@
+check,published,"at the thresholds, before fitting sizes",candidate hypergraph
+L1 of hyperedge sizes vs Excel,0,"3,160",0
+hyperedges (genes with >= 1 condition),"7,782","7,768","7,782"
+genes of size 1,"1,247","1,240","1,247"
+incidences,"62,993","62,685","62,993"
+IFIT1 ∩ USP18,103,102,103
+pairs of genes that intersect (millions),nearly 6,5.958,5.98
+% of genes sharing >= 50 conditions with another,< 1,0.9,0.87
+"Pearson(# intersecting genes, CLR degree)",0.25,0.25,0.256
+vertices,179,179,179
+min vertex degree (Fig. 3b),1,1,1
+max vertex degree (Fig. 3b),566,567,566
+"Fig. 3b histogram, L1 vs digitized counts",0,32,26
+"Average fold change sheet, sum of squared errors (GEO processing only)",0 (sheet),,4.811
+"Average fold change sheet, Spearman (GEO processing only)",1,,0.9824
+"Average fold change sheet, sum of squared errors (PNNL DataHub where available)",0 (sheet),,3.121
+"Average fold change sheet, Spearman (PNNL DataHub where available)",1,,0.9902

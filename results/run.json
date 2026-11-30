@@ -1,0 +1,64 @@
+{
+ "vertices": {
+  "status": "optimal",
+  "candidates_with_genes": 332,
+  "L1_at_thresholds": 3160
+ },
+ "exact_sizes": {
+  "changes_vs_thresholds": 3037,
+  "added": 1734,
+  "removed": 1303,
+  "added_with_margin_below_0.5": 16,
+  "max_vertex_degree_shift": 3
+ },
+ "average_fold_change": {
+  "GEO processing only": {
+   "genes": 9758,
+   "sum of squared errors": 4.811,
+   "Spearman": 0.9824
+  },
+  "PNNL DataHub where available": {
+   "genes": 9758,
+   "sum of squared errors": 3.121,
+   "Spearman": 0.9902
+  },
+  "conditions in the table / replaced by PNNL": "252 / 162"
+ },
+ "datahub_zips": [
+  "EHUH001.zip",
+  "EHUH003.zip",
+  "EHUVEC001.zip",
+  "EU937001.zip",
+  "ICL102.zip",
+  "ICL103.zip",
+  "ICL104.zip",
+  "IFNFB001.zip",
+  "IFNaCL001.zip",
+  "IFNaIHH001.zip",
+  "IM101.zip",
+  "IM102.zip",
+  "IM103.zip",
+  "MCL001.zip",
+  "MCL002.zip",
+  "MFB001.zip",
+  "MFB002.zip",
+  "MFB003.zip",
+  "MHAE001.zip",
+  "MHAE002.zip",
+  "MHAE003.zip",
+  "MM001.zip",
+  "MMVE001.zip",
+  "MMVE002.zip",
+  "MMVE003.zip",
+  "WCB001.zip",
+  "WCN002.zip",
+  "WCN003.zip",
+  "WCT001.zip",
+  "WDC010.zip",
+  "WDC011.zip",
+  "WGCN002.zip",
+  "WGCN003.zip",
+  "WLN002.zip"
+ ],
+ "sha256_hypergraph_csv": "b2170432b0287fe6754b82ee86fe343e5bc7eca274834a26b8f81a316ad8bab0"
+}

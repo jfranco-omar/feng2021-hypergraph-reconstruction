@@ -1,0 +1,77 @@
+"""Optional and slow: average s-betweenness and harmonic s-closeness, s = 1..50, vs the Excel.
+
+Definitions as in the paper (Aksoy et al. 2020) and HyperNetX 2.4, checked against the
+Excel's magnitudes:
+- s-line graph: one node per gene; an edge when two genes share >= s conditions.
+- s-betweenness: unnormalized betweenness (each pair once) times 2 / ((n-1)(n-2)), with n =
+  the number of hyperedges.
+- harmonic s-closeness: sum_f 1/d_s(e, f) / (|E_s| - 1), E_s = genes of size >= s; 0 outside E_s.
+Both are averaged over s = 1..50. Uses NetworKit; s = 1 and 2 take most of the ~6 minutes.
+
+Usage:  python -m src.centrality [--threads 12]
+Writes results/centrality.csv and prints Spearman and top-20 overlap with the Excel sheets.
+"""
+
+import argparse
+import time
+
+import networkit as nk
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+from scipy import stats
+
+from .inputs import RESULTS, sheets
+
+S_MAX = 50
+
+
+def averages(hypergraph: pd.DataFrame) -> pd.DataFrame:
+    genes = sorted(hypergraph["gene"].unique())
+    conds = sorted(hypergraph["condition"].unique())
+    gi = {g: i for i, g in enumerate(genes)}
+    ci = {c: j for j, c in enumerate(conds)}
+    M = sp.csr_matrix((np.ones(len(hypergraph), np.float32),
+                       (hypergraph["gene"].map(gi), hypergraph["condition"].map(ci))), shape=(len(genes), len(conds)))
+    size = np.asarray(M.sum(axis=1)).ravel().astype(int)
+    A = sp.triu(M @ M.T, k=1).tocoo()
+    A.data = np.rint(A.data).astype(np.int32)
+    G, n_edges = len(genes), int((size > 0).sum())
+    bc_sum, hc_sum = np.zeros(G), np.zeros(G)
+    for s in range(1, S_MAX + 1):
+        t0 = time.time()
+        sel = A.data >= s
+        if not sel.any():
+            continue
+        g = nk.GraphFromCoo(sp.coo_matrix((np.ones(sel.sum()), (A.row[sel], A.col[sel])), shape=(G, G)),
+                            n=G, directed=False, weighted=False)
+        bc = np.array(nk.centrality.Betweenness(g, normalized=False).run().scores()) / 2   # pairs counted twice
+        bc_sum += bc * 2 / ((n_edges - 1) * (n_edges - 2))
+        harmonic = np.array(nk.centrality.HarmonicCloseness(g, normalized=False).run().scores())
+        in_Es = size >= s
+        hc_sum += np.where(in_Es, harmonic / max(in_Es.sum() - 1, 1), 0.0)
+        if s <= 4:
+            print(f"  s = {s}: {sel.sum():,} edges, {time.time() - t0:.0f} s", flush=True)
+    return pd.DataFrame({"gene": genes, "betweenness": bc_sum / S_MAX, "closeness": hc_sum / S_MAX}).set_index("gene")
+
+
+def compare(table: pd.DataFrame) -> pd.DataFrame:
+    h = sheets()
+    rows = []
+    for col, sheet in (("betweenness", "Hypergraph betweenness"), ("closeness", "Hypergraph closeness")):
+        theirs = h[sheet]
+        common = theirs.index.intersection(table.index)
+        rows.append({"measure": col, "Spearman vs Excel": round(stats.spearmanr(table.loc[common, col], theirs[common])[0], 4),
+                     "Excel top 20 in our top 20": len(set(theirs.nlargest(20).index) & set(table[col].nlargest(20).index))})
+    return pd.DataFrame(rows)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--threads", type=int, default=0, help="0 = all cores")
+    a = ap.parse_args()
+    if a.threads:
+        nk.setNumberOfThreads(a.threads)
+    table = averages(pd.read_csv(RESULTS / "hypergraph.csv"))
+    table.to_csv(RESULTS / "centrality.csv")
+    print(compare(table).to_string(index=False))
