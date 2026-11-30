@@ -153,7 +153,7 @@ ANK2,ICL103|PNNL|X627E_7hr,removed,fit sizes,1.0042
 ANK3,IM103@GSE65575|VN1203-NS1trunc124|96h,removed,fit sizes,1.0573
 ANKFY1,ICL103|PNNL|NS1_12hr,removed,fit sizes,1.0352
 ANKFY1,MHAE001|PNNL|icMERS_VS_MOCK_36HRS,removed,fit sizes,1.041
-ANKRD12,ICL103|PNNL|X627E_12hr,added,fit sizes,0.9724
+ANKRD12,SCL005|DORF6|54h,added,fit sizes,0.9882
 ANKRD17,SM001|SARS@10^2pfu|24h,removed,fit sizes,1.0254
 ANKRD2,ICL104|PNNL|Cal04_VS_Mock_48hr,added,fit sizes,0.9645
 ANKRD32,ICL103|PNNL|VN1203_12hr,added,fit sizes,0.9934
@@ -831,7 +831,6 @@ EGR4,WCT001|PNNL|WNVWT_VS_Mock_6d,removed,fit sizes,1.0007
 EHD1,EHUH003|PNNL|deltaVP30_VS_Mock_72h,added,fit sizes,0.9789
 EHD4,IM102|PNNL|FM_7d,removed,fit sizes,1.0452
 EHF,IM102|PNNL|691_4d,removed,fit sizes,1.0135
-EHMT1,EHUH001|PNNL|wild_VS_mock_18h,added,fit sizes,0.9865
 EIF4A2,MCL001|PNNL|MCL001_RFP_MERS_0hr,added,fit sizes,0.9922
 EIF4E,SCL005|DORF6|72h,removed,fit sizes,1.0273
 EIF4G3,ICL102|PNNL|FM_24hr,removed,fit sizes,1.0263
@@ -855,8 +854,8 @@ EOMES,SM001|SARS@10^3pfu|48h,added,fit sizes,0.9997
 EPAS1,MFB002|PNNL|icMERS_VS_MOCK_48HRS,removed,fit sizes,1.0066
 EPHA3,MCL001|PNNL|MCL001_d3_5_MERS_0hr,removed,fit sizes,1.0093
 EPHX1,MCL001|PNNL|MCL001_RFP_MERS_24hr,removed,fit sizes,1.0011
-EPHX2,SCL005|DORF6|54h,added,fit sizes,0.9948
 EPHX2,SCL005|WT|48h,added,fit sizes,0.9882
+EPHX2,WLN002|PNNL|WNVE218A_VS_Mock_2d,added,fit sizes,0.9796
 EPM2A,SM001|SARS@10^2pfu|24h,removed,gene has Excel size 0,1.1191
 EPM2AIP1,SM001|SARS@10^2pfu|48h,added,fit sizes,0.9895
 EPS8,MMVE002|PNNL|icMERS_VS_MOCK_48HRS,added,fit sizes,0.9565
@@ -1219,7 +1218,7 @@ HK3,IM101|PNNL|VN1203_4d,added,fit sizes,0.9889
 HK3,IM102|PNNL|691_7d,added,fit sizes,0.8562
 HK3,MM001|PNNL|Day4_MERS10e5_Vs_Mock,added,fit sizes,0.8423
 HK3,SM001|SARS@10^3pfu|168h,added,fit sizes,0.982
-HKDC1,MCL001|PNNL|MCL001_d3_5_MERS_24hr,added,fit sizes,0.9657
+HKDC1,ICL103|PNNL|X627E_12hr,added,fit sizes,0.9774
 HLF,EHUH001|PNNL|mucin_VS_mock_18h,removed,fit sizes,1.0626
 HMBOX1,SCL005|WT|72h,removed,fit sizes,1.0083
 HMGA2,MMVE002|PNNL|icMERS_VS_MOCK_48HRS,removed,fit sizes,1.0225
@@ -1272,8 +1271,8 @@ ICMT,MCL001|PNNL|MCL001_d4B_MERS_0hr,added,fit sizes,0.9969
 ICMT,SCL005|WT|48h,added,fit sizes,0.9809
 ICOS,WCT001|PNNL|WNVWT_VS_Mock_6d,removed,fit sizes,1.0554
 ID1,WLN002|PNNL|WNVWT_VS_Mock_2d,removed,fit sizes,1.0111
-IER2,EHUH001|PNNL|wild_VS_mock_48h,added,fit sizes,0.9783
 IER2,MMVE001|PNNL|icMERS_VS_Mock_0h,added,fit sizes,0.9564
+IER2,SCL005|DORF6|48h,added,fit sizes,0.9828
 IER2,SM001|SARS@10^3pfu|168h,added,fit sizes,0.9456
 IER3,MFB002|PNNL|icMERS_VS_MOCK_36HRS,removed,fit sizes,1.0323
 IER5L,IM101|PNNL|NS1_124_4d,removed,fit sizes,1.0055
@@ -1364,7 +1363,7 @@ IQCC,IM102|PNNL|691_2d,added,fit sizes,0.9875
 IQCD,IM102|PNNL|AH1_4d,added,fit sizes,0.9946
 IQCE,ICL104|PNNL|Cal04_VS_Mock_36hr,added,fit sizes,0.9705
 IQGAP2,SCL005|WT|60h,added,fit sizes,0.9601
-IRF1,MM001|PNNL|Day2_MERS10e6_Vs_Mock,added,fit sizes,0.9466
+IRF1,SCL008|ExoNI|72h,added,fit sizes,0.9323
 IRF5,ICL103|PNNL|VN1203_12hr,added,fit sizes,0.9983
 IRF7,ICL102|PNNL|FM_24hr,added,fit sizes,0.9956
 IRF7,MCL001|PNNL|MCL001_d4B_MERS_24hr,added,fit sizes,0.9549
@@ -1660,7 +1659,7 @@ MFGE8,WCT001|PNNL|WNVWT_VS_Mock_6d,added,fit sizes,0.982
 MFSD4,SCL005|WT|60h,added,fit sizes,0.9846
 MGAT5,SM001|SARS@10^3pfu|24h,added,fit sizes,0.9945
 MICAL1,EHUH001|PNNL|wild_VS_mock_24h,removed,fit sizes,1.0047
-MICAL3,MCL001|PNNL|MCL001_dNSP16_MERS_24hr,added,fit sizes,0.9974
+MICAL3,EHUH001|PNNL|wild_VS_mock_48h,added,fit sizes,0.981
 MID1IP1,SM001|SARS@10^5pfu|168h,added,fit sizes,0.9992
 MIDN,MFB002|PNNL|icMERS_VS_MOCK_24HRS,added,fit sizes,0.9668
 MIER1,MCL001|PNNL|MCL001_RFP_MERS_24hr,removed,fit sizes,1.0303
@@ -1736,8 +1735,8 @@ MYB,SM001|SARS@10^2pfu|24h,removed,fit sizes,1.0554
 MYBPH,SM001|SARS@10^4pfu|48h,removed,fit sizes,1.0584
 MYBPH,WCT001|PNNL|WNVE218A_VS_Mock_1d,removed,fit sizes,1.0332
 MYC,ICL102|PNNL|FM_12hr,added,fit sizes,0.9769
+MYD88,MCL001|PNNL|MCL001_d3_5_MERS_24hr,added,fit sizes,0.9103
 MYD88,MM001|PNNL|Day2_MERS10e6_Vs_Mock,added,fit sizes,0.9791
-MYD88,SCL008|ExoNI|72h,added,fit sizes,0.902
 MYL4,WLN002|PNNL|WNVE218A_VS_Mock_6d,removed,fit sizes,1.0342
 MYL7,MM001|PNNL|Day4_MERS10e5_Vs_Mock,removed,fit sizes,1.0566
 MYL9,MMVE002|PNNL|icMERS_VS_MOCK_48HRS,added,fit sizes,0.9885
@@ -1864,7 +1863,7 @@ ODC1,ICL104|PNNL|Cal04_VS_Mock_36hr,removed,fit sizes,1.005
 ODF2L,EHUH001|PNNL|ssGP_VS_mock_24h,added,fit sizes,0.9782
 ODF4,MHAE001|PNNL|icMERS_VS_MOCK_36HRS,added,fit sizes,0.8605
 OGFR,ICL102|PNNL|X691_12hr,added,fit sizes,0.9869
-OLFM1,EHUH003|PNNL|deltaVP30_VS_Mock_8h,removed,fit sizes,1.0224
+OLFM1,SCL005|DORF6|48h,removed,fit sizes,1.0582
 OLFML2B,MMVE001|PNNL|icMERS_VS_Mock_24h,added,fit sizes,0.9388
 OLFML3,SM001|SARS@10^3pfu|24h,removed,fit sizes,1.0309
 OPN3,ICL104|PNNL|Cal04_VS_Mock_36hr,removed,fit sizes,1.0244
@@ -2612,6 +2611,7 @@ SOX18,IM103|PNNL|VN1203_VS_Mock_1d,removed,fit sizes,1.0494
 SOX18,SM012|dORF6@10^5|168h,removed,fit sizes,1.0059
 SOX4,SM001|SARS@10^4pfu|48h,removed,fit sizes,1.0262
 SOX9,ICL102|PNNL|FM_12hr,added,fit sizes,0.9783
+SOX9,MCL001|PNNL|MCL001_dNSP16_MERS_24hr,added,fit sizes,0.9841
 SOX9,SM001|SARS@10^4pfu|48h,added,fit sizes,0.9851
 SP100,ICL103|PNNL|X627E_24hr,removed,fit sizes,1.0131
 SP110,MHAE001|PNNL|icMERS_VS_MOCK_36HRS,added,fit sizes,0.9687
@@ -3099,7 +3099,6 @@ ZSWIM6,SCL005|DORF6|30h,added,fit sizes,0.9632
 ZYG11B,SCL005|WT|48h,added,fit sizes,0.9965
 ZZZ3,EHUH001|PNNL|ssGP_VS_mock_8h,added,fit sizes,0.6165
 ZZZ3,EHUH001|PNNL|wild_VS_mock_18h,added,fit sizes,0.5309
-ZZZ3,EHUH003|PNNL|deltaVP30_VS_Mock_8h,added,fit sizes,0.4089
 ZZZ3,EIHH002|EBOV-WT|0h,added,fit sizes,0.2415
 ZZZ3,ICL102|PNNL|AH1_7hr,added,fit sizes,0.4745
 ZZZ3,ICL102|PNNL|FM_24hr,added,fit sizes,0.7537
@@ -3133,6 +3132,7 @@ ZZZ3,MCL001|PNNL|MCL001_dNSP16_MERS_0hr,added,fit sizes,0.6298
 ZZZ3,MFB002|PNNL|icMERS_VS_MOCK_0HRS,added,fit sizes,0.566
 ZZZ3,MFB002|PNNL|icMERS_VS_MOCK_12HRS,added,fit sizes,0.4807
 ZZZ3,MFB002|PNNL|icMERS_VS_MOCK_24HRS,added,fit sizes,0.8721
+ZZZ3,MM001|PNNL|Day2_MERS10e6_Vs_Mock,added,fit sizes,0.4304
 ZZZ3,MM001|PNNL|Day4_MERS10e4_Vs_Mock,added,fit sizes,0.7068
 ZZZ3,MM001|PNNL|Day4_MERS10e5_Vs_Mock,added,fit sizes,0.9164
 ZZZ3,MM001|PNNL|Day4_MERS10e6_Vs_Mock,added,fit sizes,0.7325

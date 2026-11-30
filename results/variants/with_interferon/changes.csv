@@ -304,7 +304,7 @@ BEX2,IM101|PNNL|VN1203_2d,removed,fit sizes,1.0723
 BIRC3,ICL104|PNNL|Cal04_VS_Mock_7hr,added,fit sizes,0.9933
 BIRC3,MHAE001|PNNL|icMERS_VS_MOCK_36HRS,added,fit sizes,0.9519
 BIRC3,SCL005|WT|48h,added,fit sizes,0.9598
-BMF,EHUH001|PNNL|wild_VS_mock_18h,removed,fit sizes,1.0218
+BMF,EHUH001|PNNL|wild_VS_mock_48h,removed,fit sizes,1.0239
 BMP2K,SCL005|DORF6|54h,added,fit sizes,0.9955
 BMP6,IM101|PNNL|VN1203_4d,added,fit sizes,0.9623
 BMP7,SCL005|WT|48h,removed,gene has Excel size 0,1.0043
@@ -835,7 +835,6 @@ EGR4,WCT001|PNNL|WNVWT_VS_Mock_6d,removed,fit sizes,1.0007
 EHD1,EHUH003|PNNL|deltaVP30_VS_Mock_72h,added,fit sizes,0.9789
 EHD4,IM102|PNNL|FM_7d,removed,fit sizes,1.0452
 EHF,IM102|PNNL|691_4d,removed,fit sizes,1.0135
-EHMT1,EHUH001|PNNL|wild_VS_mock_18h,added,fit sizes,0.9865
 EIF4A2,MCL001|PNNL|MCL001_RFP_MERS_0hr,added,fit sizes,0.9922
 EIF4E,SCL005|DORF6|72h,removed,fit sizes,1.0273
 EIF4G3,ICL102|PNNL|FM_24hr,removed,fit sizes,1.0263
@@ -1663,7 +1662,7 @@ MFGE8,WCT001|PNNL|WNVWT_VS_Mock_6d,added,fit sizes,0.982
 MFSD4,SCL005|WT|60h,added,fit sizes,0.9846
 MGAT5,SM001|SARS@10^3pfu|24h,added,fit sizes,0.9945
 MICAL1,EHUH001|PNNL|wild_VS_mock_24h,removed,fit sizes,1.0047
-MICAL3,MCL001|PNNL|MCL001_dNSP16_MERS_24hr,added,fit sizes,0.9974
+MICAL3,EHUH001|PNNL|wild_VS_mock_48h,added,fit sizes,0.981
 MID1IP1,SM001|SARS@10^5pfu|168h,added,fit sizes,0.9992
 MIDN,MFB002|PNNL|icMERS_VS_MOCK_24HRS,added,fit sizes,0.9668
 MIER1,MCL001|PNNL|MCL001_RFP_MERS_24hr,removed,fit sizes,1.0303
@@ -2609,6 +2608,7 @@ SOX17,MM001|PNNL|Day2_MERS10e5_Vs_Mock,added,fit sizes,0.9856
 SOX18,SM012|dORF6@10^5|168h,removed,fit sizes,1.0059
 SOX4,SM001|SARS@10^4pfu|48h,removed,fit sizes,1.0262
 SOX9,ICL102|PNNL|FM_12hr,added,fit sizes,0.9783
+SOX9,MCL001|PNNL|MCL001_dNSP16_MERS_24hr,added,fit sizes,0.9841
 SOX9,SM001|SARS@10^4pfu|48h,added,fit sizes,0.9851
 SP100,ICL103|PNNL|X627E_24hr,removed,fit sizes,1.0131
 SP110,IFNaIHH001|PNNL|IFN_18h,added,fit sizes,0.7702

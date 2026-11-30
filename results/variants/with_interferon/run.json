@@ -7,7 +7,7 @@
   "WGCN003"
  ],
  "vertices": {
-  "status": "optimal",
+  "status": "optimal; tie-break optimal",
   "candidates_with_genes": 332,
   "same_samples_pairs": 14,
   "L1_at_thresholds": 3155
@@ -78,5 +78,5 @@
   "WGCN003.zip",
   "WLN002.zip"
  ],
- "sha256_hypergraph_csv": "58229cb6cbd5558ba4834aa06348d12102aa2f504f1a5cb0d9543215802613ff"
+ "sha256_hypergraph_csv": "3dc08de552153128df65250856aac3917f50b768c89c4ed2dd11eb15346f5b79"
 }

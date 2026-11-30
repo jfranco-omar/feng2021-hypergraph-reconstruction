@@ -118,23 +118,14 @@ Only its final path was ported here.
 - [ ] **Email the authors** (Emilie Purvine, PNNL) with the repo link and the open questions.
 
 ### Code review findings (`julia/README.md`, "Hallazgos")
-- [ ] **MILP ties (decision pending, user's call).** With the real DataHub candidates the vertex MILP
-  has exactly two optimal sets with L1 3,160. They differ in one vertex:
-  `WCB001|PNNL|WNVWT218A_VS_Mock_6d` (ours) or `EHUH001|PNNL|mucin_VS_mock_8h`. So far both machines
-  pick the same one.
-  - Reviewer's evidence: ours is the only vertex "out" of the inferred log2FC table
-    (`data/geo/log2fc_table_composition.csv`); the alternative is "vertex" there. That table is an
-    inference, built around an older vertex set.
-  - Ours is also today's degree-1 vertex. Before switching, check the alternative's minimum degree,
-    Fig. 3b histogram and betweenness.
-  - The tie was measured before the 2026-11-30 fixes (same-samples pairs, GSE106523 alias). Recheck
-    it first: add a cut that forbids the found set at the same L1, as in
-    `julia/benchmarks/python/profile_pipeline.py`.
-  - Options:
-    - a lexicographic tie-break (e.g. prefer DataHub, or the sum of margins);
-    - report the vertices common to all optima;
-    - make `test_pipeline_rebuilds_the_same_hypergraph` also accept an equal objective, since another
-      scipy/HiGHS version may break ties differently.
+- [x] **MILP ties** (resolved 2026-11-30, user chose the sum of margins). With the real candidates
+  two sets reach L1 3,160 (rechecked after the fixes; no third one). They differ in one vertex,
+  `EHUH001|PNNL|mucin_VS_mock_8h` or `WCB001|PNNL|WNVWT218A_VS_Mock_6d`, both of degree 1.
+  `vertices.solve()` now runs a second MILP: L1 fixed at its minimum, maximize the sum of margins of
+  each chosen vertex's incidences. It picks EHUH001 in both variants, which also agrees with the
+  inferred log2FC table. Documented in the README (step 3 and question 1).
+  - `results/centrality.csv`, the variant's centrality and both reconstructed Excels predate this
+    change: rerun `python -m src.centrality` and `python -m src.excel` for each.
 - [x] **Gene symbols in six DataHub zips** (fixed in commit c2f1b32). IFNaCL001,
   IFNaIHH001, WCN002/3 and WGCN002/3 have no symbol column, and their `GeneName` is the long name.
   Only 1 compendium gene was read from each, so their 38 GEO conditions were dropped silently.

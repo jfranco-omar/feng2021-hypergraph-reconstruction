@@ -65,6 +65,11 @@ p < 0.05), before step 4 below.
      and changes 204 incidences (0.3%), with L1 3,155 instead of 3,160 and the same checks, except
      Fig. 3b's histogram (L1 28 instead of 26). `results/` excludes them;
      `results/variants/with_interferon/` is the same pipeline allowing them.
+   - **A tie.** Two sets of 179 reach the minimum L1 of 3,160, and no third one does. They differ in
+     one vertex, `EHUH001|PNNL|mucin_VS_mock_8h` or `WCB001|PNNL|WNVWT218A_VS_Mock_6d`, both of
+     degree 1. A second integer program keeps L1 at its minimum and picks the set whose incidences
+     lie furthest past the thresholds (largest sum of margins). That is the EHUH001 set. Without
+     this step the choice depended on the scipy/HiGHS version.
 4. **Exact sizes** (`src/exact_sizes.py`): the hypergraph closest to step 2's that has every
    Excel size exactly. It is a min-cost flow with an integral LP solution, and its constraints are:
    - fewest changes: 3,160, which is the L1 distance at the thresholds, so no hypergraph with these
@@ -151,7 +156,8 @@ from source.
 ## Questions for the authors
 
 1. **The 179 conditions.** Is the list in `results/vertices.csv` close to yours? Your list would
-   settle the vertices exactly.
+   settle the vertices exactly. In particular, the sizes alone cannot tell EHUH001 mucin 8 h
+   (in our list) from WCB001 WNV-E218A 6 d (see step 3).
 2. **SARS-CoV (SCL005, SCL006, SCL008, SM001, SM012; 34 vertices here).** Their DataHub pages say
    "New uploads pending", and there are no zips. BV-BRC has these experiments only as lists of
    DE genes. Could you share the processed results used in the paper? Our processing of them likely
