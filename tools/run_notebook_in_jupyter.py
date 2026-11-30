@@ -14,7 +14,8 @@ How it works:
 4. saves the notebook with its outputs through the server's contents API.
 
 If no server is running, run the notebook locally instead:
-    .venv/bin/python -c "import nbformat; from nbclient import NotebookClient; nb = nbformat.read('notebooks/results.ipynb', 4); NotebookClient(nb, kernel_name='feng2021', resources={'metadata': {'path': 'notebooks'}}).execute(); nbformat.write(nb, 'notebooks/results.ipynb')"
+    .venv/bin/python -c "import nbformat; from nbclient import NotebookClient; nb = nbformat.read('notebooks/results.ipynb', 4); NotebookClient(nb, kernel_name='feng2021', record_timing=False, resources={'metadata': {'path': 'notebooks'}}).execute(); nbformat.write(nb, 'notebooks/results.ipynb')"
+(record_timing=False keeps per-cell timestamps out of the committed file).
 
 Usage:  python tools/run_notebook_in_jupyter.py notebooks/results.ipynb [--kernel feng2021]
 """

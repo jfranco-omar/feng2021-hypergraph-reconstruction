@@ -2,17 +2,20 @@
 
 Each study zip at https://g-83fdd0.1beed.03c0.data.globus.org/LHV/<STUDY>.zip contains
 <STUDY>_mRNA_DE_Test_Result(s).csv: for every probe and every virus-vs-time-matched-mock
-comparison, PNNL's log2 fold change and q-value. The SARS-CoV studies (SCL005, SCL006,
-SCL008, SM001, SM012) and EIHH002 have no zip ("New uploads pending" on their DataHub pages).
+comparison, PNNL's log2 fold change and q-value (MCL002's zip has no mRNA results). There is no
+zip for the SARS-CoV studies (SCL005, SCL006, SCL008, SM001, SM012; "New uploads pending" on
+their DataHub pages), EIHH001, EIHH002, IM104 or MDC001.
 
 `read_de_results(zip)` returns gene-level tables: for each comparison, the probe with the
 smallest q-value (ties: largest |log2FC|), i.e. "the probe with the most significant change".
 Virus-vs-virus comparisons are skipped.
 
-Usage:  python -m src.datahub --download     (about 0.9 GB into data/datahub/)
+Usage:  python -m src.datahub --download     (about 0.9 GB into data/datahub/, the zips listed
+        in data/MANIFEST.txt, each checked against its sha256 there)
 """
 
 import argparse
+import hashlib
 import re
 import urllib.request
 import zipfile
@@ -22,24 +25,34 @@ import pandas as pd
 
 from .inputs import DATA
 
-URL = "https://g-83fdd0.1beed.03c0.data.globus.org/LHV/{}.zip"
+URL = "https://g-83fdd0.1beed.03c0.data.globus.org/LHV/{}"
 FOLDER = DATA / "datahub"
-STUDIES = """EHUH001 EHUH003 EHUVEC001 EU937001 ICL102 ICL103 ICL104 IFNFB001 IFNaCL001 IFNaIHH001 IM101 IM102 IM103
-MCL001 MCL002 MFB001 MFB002 MFB003 MHAE001 MHAE002 MHAE003 MM001 MMVE001 MMVE002 MMVE003 WCB001 WCN002 WCN003
-WCT001 WDC010 WDC011 WGCN002 WGCN003 WLN002""".split()
+
+
+def manifest() -> dict[str, str]:
+    """sha256 of every DataHub zip used for results/, by file name (from data/MANIFEST.txt)."""
+    text = (DATA / "MANIFEST.txt").read_text()
+    return {name: digest for digest, name in re.findall(r"^([0-9a-f]{64})  datahub/(\S+)$", text, re.M)}
 
 
 def download() -> None:
+    """Fetch the missing zips, streaming to disk. Stops if one differs from its sha256 in
+    MANIFEST.txt: DataHub has changed it, and results/ could not be rebuilt from it."""
     FOLDER.mkdir(parents=True, exist_ok=True)
-    for study in STUDIES:
-        target = FOLDER / f"{study}.zip"
+    for name, expected in manifest().items():
+        target, part = FOLDER / name, FOLDER / f"{name}.part"
         if target.exists():
             continue
-        print(f"downloading {study}.zip", flush=True)
-        request = urllib.request.Request(URL.format(study), headers={"User-Agent": "python-urllib"})
-        with urllib.request.urlopen(request, timeout=600) as r, open(target.with_suffix(".part"), "wb") as f:
-            f.write(r.read())
-        target.with_suffix(".part").rename(target)
+        print(f"downloading {name}", flush=True)
+        digest = hashlib.sha256()
+        request = urllib.request.Request(URL.format(name), headers={"User-Agent": "python-urllib"})
+        with urllib.request.urlopen(request, timeout=600) as r, open(part, "wb") as f:
+            while chunk := r.read(1 << 20):
+                digest.update(chunk)
+                f.write(chunk)
+        if digest.hexdigest() != expected:
+            raise SystemExit(f"{part} does not match its sha256 in data/MANIFEST.txt: DataHub has changed it")
+        part.rename(target)
 
 
 def zips() -> list[Path]:

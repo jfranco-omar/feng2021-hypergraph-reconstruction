@@ -7,8 +7,10 @@
   sheet (genes the sheet does not list get 0).
 - `margins(log2fc, padj)`: how far each (gene, condition) is from the paper's thresholds,
       m = min(|z| / 2, log(padj) / log(0.05)),
-  with z the log2FC standardized within the condition over the 9,760 genes. m >= 1 exactly
-  when |z| >= 2 and padj < 0.05. Missing values become -inf (impossible incidence).
+  with z the log2FC standardized within the condition over the compendium genes it measured
+  (9,751 to 9,760 of the 9,760). m >= 1 exactly when |z| >= 2 and padj <= 0.05; no p-value in
+  the data is exactly 0.05, so this is the paper's padj < 0.05. Missing values become -inf
+  (impossible incidence).
 """
 
 import functools
@@ -55,6 +57,13 @@ def margins(log2fc: pd.DataFrame, padj: pd.DataFrame) -> pd.DataFrame:
 
 
 def fig3b() -> tuple[np.ndarray, np.ndarray]:
-    """Bin edges and counts of the digitized Fig. 3b (vertex degree histogram)."""
+    """Bin edges and counts of the digitized Fig. 3b (vertex degree histogram).
+
+    The figure has 20 equal bins from the lowest vertex degree to the highest. The digitized
+    edges, 1.3 to 566.3, are pixel estimates (about half a degree), so the extremes are 1 and 566
+    and the edges are linspace(1, 566, 21). With the raw edges a degree-1 vertex would fall
+    outside the histogram, so not even the paper's hypergraph would match it.
+    """
     t = pd.read_csv(DATA / "paper" / "fig3b_counts.csv")
-    return np.r_[t["left_edge"].to_numpy(), t["right_edge"].iloc[-1]], t["count"].to_numpy()
+    lowest, highest = round(t["left_edge"].iloc[0]), round(t["right_edge"].iloc[-1])
+    return np.linspace(lowest, highest, len(t) + 1), t["count"].to_numpy()

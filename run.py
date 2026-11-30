@@ -1,17 +1,18 @@
 """Rebuild the candidate hypergraph and check it against everything the paper publishes.
 
-Steps (15-50 s depending on the machine; the DataHub zips must be in data/datahub/, see README):
-  1. candidate conditions: PNNL DataHub comparisons, plus our GEO conditions with no PNNL
-     counterpart (src/candidates.py);
-  2. 179 vertices by integer programming against the Excel hyperedge sizes (src/vertices.py);
-  3. exact sizes with the fewest changes, vertex degrees kept, Fig. 3b's extremes
+Steps as numbered in the README (15-50 s depending on the machine; the DataHub zips must be in
+data/datahub/, see README):
+  1-2. candidate conditions, PNNL DataHub comparisons plus our GEO conditions with no PNNL
+       counterpart, and their memberships at the paper's thresholds (src/candidates.py);
+  3. 179 vertices by integer programming against the Excel hyperedge sizes (src/vertices.py);
+  4. exact sizes with the fewest changes, vertex degrees kept, Fig. 3b's extremes
      (src/exact_sizes.py);
-  4. verification table (src/verify.py).
+  then the verification table (src/verify.py).
 
 Writes results/hypergraph.csv, results/vertices.csv, results/verification.csv and
 results/run.json, plus three small tables used by notebooks/results.ipynb: genes.csv (sizes
 and average fold change per gene), candidates.csv (every candidate condition and whether it
-is a vertex) and changes.csv (the incidences added or removed in step 3).
+is a vertex) and changes.csv (the incidences added or removed in step 4).
 
 Usage:  python run.py
         python run.py --allow-interferon --out results/variants/with_interferon
@@ -26,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 from src import datahub
-from src.candidates import candidates
+from src.candidates import candidates, our_study
 from src.exact_sizes import exact_hypergraph
 from src.inputs import DATA, RESULTS, sizes
 from src.verify import PUBLISHED, afc_per_gene, average_fold_change, hypergraph_numbers
@@ -38,17 +39,17 @@ def main(out: Path = RESULTS, allow_interferon: bool = False) -> None:
         raise SystemExit("No DataHub zips in data/datahub/. Run: python -m src.datahub --download")
     out.mkdir(parents=True, exist_ok=True)
     excluded = TECHNICAL_REPLICATES_ONLY if allow_interferon else EXCLUDED_STUDIES
-    print("1. candidate conditions", flush=True)
+    print("1-2. candidate conditions and their memberships", flush=True)
     m, origin, pnnl_fc_for = candidates()
     source = origin.drop_duplicates("condition").set_index("condition")["source"]
     print(f"   {m.shape[1]} candidates: " + ", ".join(f"{n} {s}" for s, n in source.reindex(m.columns).value_counts().items()))
 
-    print("2. vertices (MILP)", flush=True)
+    print("3. vertices (MILP)", flush=True)
     k_all = sizes()
     V, info_v = select(m, k_all, excluded)
     print(f"   {info_v['status']}: {len(V)} vertices, L1 at the thresholds {info_v['L1_at_thresholds']}")
 
-    print("3. exact sizes (flow LP)", flush=True)
+    print("4. exact sizes (flow LP)", flush=True)
     genes = list(k_all.index[k_all > 0])
     M = m.loc[genes, V].to_numpy()
     Y, info_y = exact_hypergraph(M, k_all[genes].to_numpy())
@@ -78,16 +79,16 @@ def main(out: Path = RESULTS, allow_interferon: bool = False) -> None:
     meta = samples[~samples["is_mock"]].groupby("condition").agg(geo_series=("series", lambda s: ",".join(sorted(set(s)))),
                                                                    infected=("gsm", "size"))
     vt = pd.DataFrame({"condition": V, "source": source.reindex(V).fillna("GEO").to_numpy(),
-                       "study": [c.split("|")[0].split("@")[0] for c in V],
+                       "study": [our_study(c) for c in V],
                        "degree": Y.sum(0), "degree_at_thresholds": X0.sum(0).to_numpy(),
                        "forced_removals": removed[~sized].sum(0)})
     vt = vt.join(meta, on="condition")
     vt.to_csv(out / "vertices.csv", index=False, lineterminator="\n")
 
-    # small tables for notebooks/results.ipynb (so it needs neither the DataHub zips nor the solvers)
+    # small tables for notebooks/results.ipynb (so it needs no solver, and the DataHub zips only for one heat map)
     B = m >= 1
     pd.DataFrame({"condition": m.columns, "source": source.reindex(m.columns).fillna("GEO").to_numpy(),
-                  "study": [c.split("|")[0].split("@")[0] for c in m.columns],
+                  "study": [our_study(c) for c in m.columns],
                   "genes_at_thresholds": B.sum(0).to_numpy(), "vertex": [c in set(V) for c in m.columns]}) \
         .to_csv(out / "candidates.csv", index=False, lineterminator="\n")
     gi, ci = np.nonzero(added | removed)
@@ -96,12 +97,12 @@ def main(out: Path = RESULTS, allow_interferon: bool = False) -> None:
                   "reason": np.where(sized[gi], "fit sizes", "gene has Excel size 0"),
                   "margin": m[V].to_numpy()[gi, ci].round(4)}) \
         .sort_values(["gene", "condition"]).to_csv(out / "changes.csv", index=False, lineterminator="\n")
-    afc, _, _ = afc_per_gene(pnnl_fc_for)
+    afc_table, _, _ = afc_per_gene(pnnl_fc_for)
     genes_table = pd.DataFrame({"size_excel": k_all, "size_at_thresholds": X0.sum(1),
                                 "size_candidate": hyper.groupby("gene").size().reindex(k_all.index, fill_value=0)})
-    genes_table.join(afc.round(5)).rename_axis("gene").to_csv(out / "genes.csv", lineterminator="\n")
+    genes_table.join(afc_table.round(5)).rename_axis("gene").to_csv(out / "genes.csv", lineterminator="\n")
 
-    print("4. verification", flush=True)
+    print("verification", flush=True)
     at_thresholds = hypergraph_numbers(X0.to_numpy(), list(X0.index))
     ours = hypergraph_numbers(Y, genes)
     table = pd.DataFrame({"published": PUBLISHED, "at the thresholds, before fitting sizes": at_thresholds,
@@ -111,8 +112,8 @@ def main(out: Path = RESULTS, allow_interferon: bool = False) -> None:
         table.loc[f"Average fold change sheet, sum of squared errors ({label})"] = ["0 (sheet)", "", afc[label]["sum of squared errors"]]
         table.loc[f"Average fold change sheet, Spearman ({label})"] = [1, "", afc[label]["Spearman"]]
     table.index.name = "check"
-    table = table.map(lambda v: f"{int(v):,}" if isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer()
-                      and (abs(v) >= 1 or v == 0) else ("" if v is None or (isinstance(v, float) and v != v) else v))
+    whole = lambda v: isinstance(v, (int, float)) and float(v).is_integer()
+    table = table.map(lambda v: f"{int(v):,}" if whole(v) else v)          # 7782 -> "7,782"
     table.to_csv(out / "verification.csv", lineterminator="\n")
     print(table.to_string())
 
@@ -121,7 +122,8 @@ def main(out: Path = RESULTS, allow_interferon: bool = False) -> None:
            "vertices": info_v, "exact_sizes_genes_with_size": info_y, "changes_vs_thresholds": changes, "average_fold_change": afc,
            "datahub_zips": [p.name for p in datahub.zips()], "sha256_hypergraph_csv": digest}
     (out / "run.json").write_text(json.dumps(run, indent=1, ensure_ascii=False) + "\n")
-    print(f"\n{out.relative_to(RESULTS.parent)}/hypergraph.csv: {len(hyper)} incidences, sha256 {digest[:16]}…")
+    shown = out.relative_to(RESULTS.parent) if out.is_relative_to(RESULTS.parent) else out
+    print(f"\n{shown}/hypergraph.csv: {len(hyper)} incidences, sha256 {digest[:16]}…")
 
 
 if __name__ == "__main__":

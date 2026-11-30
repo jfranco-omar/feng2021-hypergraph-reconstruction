@@ -129,7 +129,14 @@ saberlo. Ver `salidas/python_pipeline_1_con_carga.txt`.
 
 ## Hallazgos de la revisión del código
 
-Ordenados por importancia.
+Ordenados por importancia. Los números de línea son los de entonces.
+
+> **Estado al cierre del 2026-11-30.** Resueltos: 1 (desempate por la suma de márgenes en
+> `src/vertices.py`; con los datos reales hay exactamente dos óptimos), 2 (`np.nanmax` y `else`
+> explícito), 3 (columna *Kind* en la tabla del README), 4 (`exact_hypergraph()` exige grado
+> mínimo 1), 7 (descarga por bloques, verificada contra `data/MANIFEST.txt`) y, de 9, el tiempo
+> de `run.py`, el docstring del z-score y los `assert`. Lo pendiente está en `CLAUDE.md`. Los
+> pasos se numeran ahora como en el README: 3 = vértices (MILP), 4 = tamaños exactos (LP).
 
 1. **Empates en el MILP.** Ver resultado 4. Consecuencias:
    - `tests/test_reproduce.py:60-74` exige igualdad exacta de incidencias, que depende de cómo

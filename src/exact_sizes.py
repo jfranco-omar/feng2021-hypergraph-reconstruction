@@ -1,7 +1,8 @@
 """Exact hyperedge sizes with the fewest changes, keeping vertex degrees and Fig. 3b's extremes.
 
 With the 179 vertices fixed, the hypergraph at the paper's thresholds (X0) still differs from
-the Excel sizes for ~23% of genes, almost always by 1-2 conditions. We pick the hypergraph Y
+the Excel sizes for 27% of the genes the Excel gives a size > 0, 91% of them by 1-2 conditions
+(ZZZ3, 6 against 68, is the outlier; README question 5). We pick the hypergraph Y
 closest to X0 that has every size exactly, as a min-cost flow (totally unimodular, so the LP
 optimum is integral):
 
@@ -52,9 +53,11 @@ def solve(m: np.ndarray, k: np.ndarray, lam: float = LAMBDA, fixed=(), target=No
         upper[N + v * J: N + (v + 1) * J] = 0
         upper[N + n * J + v * J: N + n * J + (v + 1) * J] = 0
     res = linprog(c, A_eq=A_eq, b_eq=b_eq, bounds=np.c_[np.zeros(len(upper)), upper], method="highs")
-    assert res.status == 0, res.message
+    if res.status != 0:
+        raise RuntimeError(f"exact-sizes LP failed: {res.message}")
     y = res.x[:N]
-    assert np.abs(y - np.rint(y)).max() < 1e-6, "LP solution is not integral"
+    if np.abs(y - np.rint(y)).max() > 1e-6:
+        raise RuntimeError("exact-sizes LP solution is not integral")
     Y = np.zeros((G, n), bool)
     Y[g_idx, c_idx] = y > 0.5
     return Y
@@ -69,7 +72,8 @@ def exact_hypergraph(m: np.ndarray, k: np.ndarray) -> tuple[np.ndarray, dict]:
     if D0[i_min] != 1:
         raise ValueError(f"the lowest vertex degree at the thresholds is {D0[i_min]}, but Fig. 3b starts at 1")
     Y = solve(m, k, fixed=(i_min, i_max), target=target, ceiling=MAX_DEGREE)
-    assert (Y.sum(1) == k).all()
+    if (Y.sum(1) != k).any():
+        raise RuntimeError("the exact-sizes hypergraph does not have every Excel size")
     added, removed = Y & ~x0, ~Y & x0
     return Y, {"changes_vs_thresholds": int(added.sum() + removed.sum()), "added": int(added.sum()),
                "removed": int(removed.sum()), "added_with_margin_below_0.5": int((added & (m < 0.5)).sum()),

@@ -6,7 +6,6 @@ The last tests need the DataHub zips (python -m src.datahub --download); they ar
 
 import hashlib
 import json
-import re
 import sys
 from functools import cache
 from pathlib import Path
@@ -63,8 +62,9 @@ ZIPS = sorted((DATA / "datahub").glob("*.zip"))
 @pytest.mark.skipif(not ZIPS, reason="DataHub zips not downloaded")
 def test_datahub_zips_are_the_ones_used():
     """Every zip in MANIFEST.txt is present with its sha256, and no other zip is there."""
-    manifest = (DATA / "MANIFEST.txt").read_text()
-    expected = dict((name, h) for h, name in re.findall(r"^([0-9a-f]{64})  datahub/(\S+)$", manifest, re.M))
+    from src.datahub import manifest
+
+    expected = manifest()
     assert {z.name for z in ZIPS} == set(expected), "data/datahub/ differs from MANIFEST.txt"
     for z in ZIPS:
         assert hashlib.sha256(z.read_bytes()).hexdigest() == expected[z.name], f"{z.name} changed on DataHub"
@@ -83,15 +83,22 @@ def test_vertices_respect_exclusions_and_shared_samples(folder):
     assert same_samples_pairs(V) == []
 
 
+@cache
+def candidate_margins() -> pd.DataFrame:
+    """The same for both versions (exclusions are applied by select()), so computed once."""
+    from src.candidates import candidates
+
+    return candidates()[0]
+
+
 @pytest.mark.skipif(not ZIPS, reason="DataHub zips not downloaded")
 @pytest.mark.parametrize("folder,allow_interferon", RUNS, ids=["main", "with_interferon"])
 def test_pipeline_rebuilds_the_same_hypergraph(folder, allow_interferon):
-    from src.candidates import candidates
     from src.exact_sizes import exact_hypergraph
     from src.inputs import sizes
     from src.vertices import EXCLUDED_STUDIES, TECHNICAL_REPLICATES_ONLY, select
 
-    m, _, _ = candidates()
+    m = candidate_margins()
     k = sizes()
     V, _ = select(m, k, TECHNICAL_REPLICATES_ONLY if allow_interferon else EXCLUDED_STUDIES)
     genes = list(k.index[k > 0])

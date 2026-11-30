@@ -10,7 +10,9 @@ Both are averaged over s = 1..50. Uses NetworKit; s = 1 and 2 take most of the ~
 progress bar's time estimate is pessimistic at first and speeds up after s = 2.
 
 Usage:  python -m src.centrality [--threads 12] [--results results/variants/with_interferon]
-Writes results/centrality.csv and prints Spearman and top-20 overlap with the Excel sheets.
+        python -m src.centrality --control thresholds     (or random; about 6 min each)
+Writes results/centrality.csv and prints Spearman and top-20 overlap with the Excel sheets. With
+--control it only prints them, for one of the README's two controls (see control()).
 """
 
 import argparse
@@ -60,6 +62,21 @@ def averages(hypergraph: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"gene": genes, "betweenness": bc_sum / S_MAX, "closeness": hc_sum / S_MAX}).set_index("gene")
 
 
+def control(folder: Path, kind: str, seed: int = 0) -> pd.DataFrame:
+    """A hypergraph to compare the candidate in `folder` with:
+    - "thresholds": the one before step 4 (hypergraph.csv with every change in changes.csv undone);
+    - "random": every hyperedge keeps its size, but its conditions are drawn uniformly from the
+      179 vertices."""
+    hyper = pd.read_csv(folder / "hypergraph.csv")
+    if kind == "thresholds":                      # hyper + removed - added
+        undone = hyper.merge(pd.read_csv(folder / "changes.csv")[["gene", "condition", "change"]], how="outer")
+        return undone.loc[undone["change"] != "added", ["gene", "condition"]]
+    rng = np.random.default_rng(seed)
+    vertices = np.sort(hyper["condition"].unique())
+    return pd.DataFrame([(gene, c) for gene, k in hyper.groupby("gene").size().items()
+                         for c in rng.choice(vertices, k, replace=False)], columns=["gene", "condition"])
+
+
 def compare(table: pd.DataFrame) -> pd.DataFrame:
     h = sheets()
     rows = []
@@ -75,9 +92,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--threads", type=int, default=0, help="0 = all cores")
     ap.add_argument("--results", type=Path, default=RESULTS, help="folder with hypergraph.csv (default results/)")
+    ap.add_argument("--control", choices=["thresholds", "random"], help="print the centrality of a control instead")
     a = ap.parse_args()
     if a.threads:
         nk.setNumberOfThreads(a.threads)
-    table = averages(pd.read_csv(a.results / "hypergraph.csv"))
-    table.to_csv(a.results / "centrality.csv")
-    print(compare(table).to_string(index=False))
+    if a.control:
+        print(compare(averages(control(a.results, a.control))).to_string(index=False))
+    else:
+        table = averages(pd.read_csv(a.results / "hypergraph.csv"))
+        table.to_csv(a.results / "centrality.csv")
+        print(compare(table).to_string(index=False))

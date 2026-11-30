@@ -6,7 +6,7 @@ https://g-83fdd0.1beed.03c0.data.globus.org/LHV/<STUDY>.zip; python -m src.datah
 df9f317a0e44f27820052b79b21405e05d66669c6a076ed53e24c40de06a03d1  paper/additional_file_1.xlsx
     Additional file 1 of Feng et al. 2021, BMC Bioinformatics 22:287 (CC BY 4.0), unmodified.
 ffecb3a204d60af83a36c302633065eb2122b17f55af932c2dcab4810bbc0761  paper/fig3b_counts.csv
-    Fig. 3b of the paper, digitized from the published figure (bar heights are integers: max deviation 0.043; sum 179).
+    Fig. 3b of the paper, digitized from the published figure (bar heights are integers: max deviation 0.043; sum 179). The edges are pixel estimates; src/inputs.fig3b() uses 20 equal bins from 1 to 566.
 61e94ca41328d6d25a4efd33c6f4ac961ed089be3616c6f7709e1e8e50978cf3  geo/log2fc.csv.gz
     Our processing of the 27 GEO series (limma, time-matched mocks, BH per condition, most significant probe per gene), 9,760 genes x 382 conditions. Thesis repo tesis-hipergrafos, commit 3908060, results_condiciones/compendium_log2fc.pkl, exported at full precision.
 8665354e3c6815fa4d89e605c5bf0ba2976385a98622ad529266b105c0b4af89  geo/padj.csv.gz

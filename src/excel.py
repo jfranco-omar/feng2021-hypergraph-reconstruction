@@ -24,10 +24,9 @@ from .inputs import RESULTS, sheets
 NAME = "additional_file_1_reconstructed.xlsx"
 
 
-def like_paper(ours: pd.Series, paper: pd.Series, genes: pd.Index | None = None) -> pd.Series:
-    """Our values on the paper's genes (or `genes`), largest first, ties in the paper's order."""
-    genes = paper.index if genes is None else genes
-    s = ours.reindex(genes)
+def like_paper(ours: pd.Series, paper: pd.Series) -> pd.Series:
+    """Our values on the paper's genes, largest first, ties in the paper's order."""
+    s = ours.reindex(paper.index)
     order = s.reset_index(drop=True).sort_values(ascending=False, kind="stable", na_position="last").index
     return s.iloc[order]
 
@@ -60,7 +59,7 @@ def main(folder: Path = RESULTS) -> None:
         for name, s in ours.items():
             s.reset_index().to_excel(w, sheet_name=name, header=False, index=False)
         comp.reset_index().to_excel(w, sheet_name="Comparison", index=False, float_format="%.6g")
-    print(f"written {out_file.relative_to(RESULTS.parent)}")
+    print(f"written {out_file.relative_to(RESULTS.parent) if out_file.is_relative_to(RESULTS.parent) else out_file}")
     for name, s in ours.items():
         p = paper[name]
         common = p.index.intersection(s.dropna().index)

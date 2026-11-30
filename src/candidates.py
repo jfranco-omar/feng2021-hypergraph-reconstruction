@@ -39,7 +39,9 @@ def label(condition: str) -> tuple[str, str, float] | None:
             (a dose stays in the strain: SM001 at 10^2 and 10^3 pfu are different conditions)
     DataHub: 'IM103|PNNL|VN1203_VS_Mock_2d' -> ('IM103', 'vn1203', 48); 'EHUH001|PNNL|mucin_VS_mock_00h'
             -> ('EHUH001', 'mucin', 0). The strain is what precedes '_VS_' or the time token, without a
-            leading study code. Returns None if no time can be read.
+            leading study code. Returns None if no time can be read: only MM001's DataHub names
+            ('Day2_MERS10e4_Vs_Mock'), whose GEO conditions all have a PNNL counterpart and so are
+            never candidates.
     """
     norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
     parts = condition.split("|")
