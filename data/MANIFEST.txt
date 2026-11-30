@@ -1,7 +1,7 @@
 Inputs shipped in data/ (sha256, then provenance).
 
-data/datahub/ is not shipped: python -m src.datahub --download fetches the PNNL DataHub zips
-(https://g-83fdd0.1beed.03c0.data.globus.org/LHV/<STUDY>.zip; downloaded 2026-11-30).
+data/datahub/ holds the PNNL DataHub zips as downloaded on 2026-11-30 (CC BY 4.0) from
+https://g-83fdd0.1beed.03c0.data.globus.org/LHV/<STUDY>.zip; python -m src.datahub --download refetches missing ones.
 
 df9f317a0e44f27820052b79b21405e05d66669c6a076ed53e24c40de06a03d1  paper/additional_file_1.xlsx
     Additional file 1 of Feng et al. 2021, BMC Bioinformatics 22:287 (CC BY 4.0), unmodified.
@@ -15,6 +15,8 @@ cc315e5d8752ddc7a9a2b530efe6e8153f1640351fcd9789f0fd67c20156ca94  geo/samples.cs
     Every GEO mRNA sample with its parsed study, strain, dose, time and condition (thesis repo, results_condiciones/condiciones.csv).
 6bb99c98bdb093ced27eb4eae65d972adc9f78c939ab177587c2d0433e25dc48  geo/log2fc_table_composition.csv
     Conditions of the paper's log2FC table inferred in the thesis repo: 179 vertices + 73 'silent' conditions (results_condiciones/compendio_condiciones.csv). Used only for the Average fold change check.
+da7d6bb7890f4b983d6d217f9a2d45333dced3f65c68bb122ff8dab06bebeef6  paper/fig3_published.png
+    Fig. 3 of the paper as published (CC BY 4.0), shown next to ours in notebooks/results.ipynb.
 
 DataHub zips used for results/ (sha256):
 7d61279dcf12afba23012b9dc8e9d79fb29297d691378e12a64125ef701c4ac9  datahub/EHUH001.zip

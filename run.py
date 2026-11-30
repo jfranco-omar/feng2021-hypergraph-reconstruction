@@ -9,7 +9,9 @@ Steps (about one minute; the DataHub zips must be in data/datahub/, see README):
   4. verification table (src/verify.py).
 
 Writes results/hypergraph.csv, results/vertices.csv, results/verification.csv and
-results/run.json.
+results/run.json, plus three small tables used by notebooks/results.ipynb: genes.csv (sizes
+and average fold change per gene), candidates.csv (every candidate condition and whether it
+is a vertex) and changes.csv (the incidences added or removed in step 3).
 
 Usage:  python run.py
 """
@@ -24,7 +26,7 @@ from src import datahub
 from src.candidates import candidates
 from src.exact_sizes import exact_hypergraph
 from src.inputs import DATA, RESULTS, sizes
-from src.verify import PUBLISHED, average_fold_change, hypergraph_numbers
+from src.verify import PUBLISHED, afc_per_gene, average_fold_change, hypergraph_numbers
 from src.vertices import select
 
 
@@ -61,6 +63,22 @@ def main() -> None:
                        "degree": Y.sum(0), "degree_at_thresholds": X0.loc[genes].sum(0).to_numpy()})
     vt = vt.join(meta, on="condition")
     vt.to_csv(RESULTS / "vertices.csv", index=False, lineterminator="\n")
+
+    # small tables for notebooks/results.ipynb (so it needs neither the DataHub zips nor the solvers)
+    B = m >= 1
+    pd.DataFrame({"condition": m.columns, "source": source.reindex(m.columns).fillna("GEO").to_numpy(),
+                  "study": [c.split("|")[0].split("@")[0] for c in m.columns],
+                  "genes_at_thresholds": B.sum(0).to_numpy(), "vertex": [c in set(V) for c in m.columns]}) \
+        .to_csv(RESULTS / "candidates.csv", index=False, lineterminator="\n")
+    x0 = M >= 1
+    gi, ci = np.nonzero(Y != x0)
+    pd.DataFrame({"gene": np.array(genes)[gi], "condition": np.array(V)[ci],
+                  "change": np.where(Y[gi, ci], "added", "removed"), "margin": M[gi, ci].round(4)}) \
+        .sort_values(["gene", "condition"]).to_csv(RESULTS / "changes.csv", index=False, lineterminator="\n")
+    afc, _, _ = afc_per_gene(pnnl_fc_for)
+    genes_table = pd.DataFrame({"size_excel": k_all, "size_at_thresholds": X0.sum(1),
+                                "size_candidate": hyper.groupby("gene").size().reindex(k_all.index, fill_value=0)})
+    genes_table.join(afc.round(5)).rename_axis("gene").to_csv(RESULTS / "genes.csv", lineterminator="\n")
 
     print("4. verification", flush=True)
     at_thresholds = hypergraph_numbers(X0.to_numpy(), list(X0.index))

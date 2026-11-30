@@ -77,12 +77,15 @@ python run.py
 python -m pytest tests
 ```
 
-- **The download** fetches about 0.9 GB into `data/datahub/`, which is not tracked by git.
-  `data/MANIFEST.txt` lists the sha256 of the zips we used, and a test warns if DataHub changes them.
+- **The DataHub zips** we used (about 0.9 GB, CC BY 4.0) are included in `data/datahub/`, so the
+  download step is only needed if they are missing. `data/MANIFEST.txt` lists their sha256, and a test
+  warns if they differ.
 - **`run.py`** takes about 15 s and rewrites `results/`. It rebuilds the same hypergraph,
   incidence by incidence.
 - **Optional:** `python -m src.centrality` writes `results/centrality.csv` and compares it with the
   Excel sheets (about 6 minutes; needs `networkit`).
+- **Figures:** `notebooks/results.ipynb` shows each step with one figure and redraws the paper's Fig. 3
+  with HyperNetX next to the published one. It reads only `results/` and `data/` and runs in about 10 s.
 
 | Path | Content |
 |---|---|
@@ -90,7 +93,9 @@ python -m pytest tests
 | `results/vertices.csv` | The 179 conditions: source, study, degree, degree before step 4 |
 | `results/verification.csv` | The table above, generated |
 | `results/run.json` | Run summary and the sha256 of `hypergraph.csv` |
-| `data/paper/` | Additional file 1 (unmodified) and the digitized Fig. 3b |
+| `results/genes.csv`, `candidates.csv`, `changes.csv` | Small tables behind the notebook's figures |
+| `notebooks/results.ipynb` | The figures: processing, membership, vertices, exact sizes, Fig. 3 with HyperNetX |
+| `data/paper/` | Additional file 1 (unmodified), the published Fig. 3 and its digitized panel b |
 | `data/geo/` | Our GEO processing (log2FC, adjusted p, sample table), with provenance in `data/MANIFEST.txt` |
 | `src/` | One module per step |
 

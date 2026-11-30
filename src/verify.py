@@ -54,20 +54,27 @@ def hypergraph_numbers(Y: np.ndarray, genes: list[str]) -> dict:
     }
 
 
-def average_fold_change(pnnl_fc_for: dict[str, pd.Series]) -> dict:
+def afc_per_gene(pnnl_fc_for: dict[str, pd.Series]) -> tuple[pd.DataFrame, int, int]:
+    """Average fold change per gene: the Excel sheet, ours (GEO) and ours with PNNL where
+    available. Only genes measured in every condition of the table are kept."""
     fc_geo, _ = geo_tables()
-    target = sheets()["Average fold change"].reindex(fc_geo.index)
     comp = pd.read_csv(DATA / "geo" / "log2fc_table_composition.csv")
     conds = comp.loc[comp["role"] != "out", "condition"].tolist()
     mixed = fc_geo.copy()
     replaced = [c for c in conds if c in pnnl_fc_for]
     for c in replaced:
         mixed[c] = pnnl_fc_for[c].reindex(fc_geo.index)
+    t = pd.DataFrame({"afc_excel": sheets()["Average fold change"].reindex(fc_geo.index),
+                      "afc_geo": fc_geo[conds].abs().mean(axis=1), "afc_pnnl": mixed[conds].abs().mean(axis=1)})
+    ok = t.notna().all(axis=1) & fc_geo[conds].notna().all(axis=1) & mixed[conds].notna().all(axis=1)
+    return t[ok], len(conds), len(replaced)
+
+
+def average_fold_change(pnnl_fc_for: dict[str, pd.Series]) -> dict:
+    t, n_conds, n_replaced = afc_per_gene(pnnl_fc_for)
     out = {}
-    for label, fc in (("GEO processing only", fc_geo), ("PNNL DataHub where available", mixed)):
-        afc = fc[conds].abs().mean(axis=1)
-        ok = afc.notna() & target.notna() & fc[conds].notna().all(axis=1)
-        out[label] = {"genes": int(ok.sum()), "sum of squared errors": round(float(((afc[ok] - target[ok]) ** 2).sum()), 3),
-                      "Spearman": round(stats.spearmanr(afc[ok], target[ok])[0], 4)}
-    out["conditions in the table / replaced by PNNL"] = f"{len(conds)} / {len(replaced)}"
+    for label, col in (("GEO processing only", "afc_geo"), ("PNNL DataHub where available", "afc_pnnl")):
+        out[label] = {"genes": len(t), "sum of squared errors": round(float(((t[col] - t["afc_excel"]) ** 2).sum()), 3),
+                      "Spearman": round(stats.spearmanr(t[col], t["afc_excel"])[0], 4)}
+    out["conditions in the table / replaced by PNNL"] = f"{n_conds} / {n_replaced}"
     return out
