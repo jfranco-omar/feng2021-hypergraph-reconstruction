@@ -46,6 +46,21 @@ def zips() -> list[Path]:
     return sorted(FOLDER.glob("*.zip"), key=lambda p: p.stem)
 
 
+SYMBOL_IN_DESCRIPTION = re.compile(r"\(([^()\s]+)\)(?=,)")
+
+
+def symbol_from_description(description) -> str | None:
+    """'Mus musculus MIF4G domain containing (Mif4gd), transcript variant 1, mRNA [NM_027162]' -> 'Mif4gd'.
+
+    Six zips have no symbol column; their GeneName is the long gene name. The symbol is the last
+    parenthesized word followed by a comma in Description. On the 26 zips that have both columns,
+    this rule returns their GeneSymbol for 95.8% of compendium probes, none for 4.1%, and a
+    different word for 0.1% (e.g. "(SII), 2, mRNA").
+    """
+    found = SYMBOL_IN_DESCRIPTION.findall(str(description))
+    return found[-1] if found else None
+
+
 def read_de_results(path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(log2FC, q-value), genes x comparisons; empty if the zip has no mRNA results."""
     with zipfile.ZipFile(path) as z:
@@ -56,10 +71,13 @@ def read_de_results(path: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
         with z.open(names[0]) as f:
             t = pd.read_csv(f, encoding="utf-8-sig", low_memory=False)
     cols = list(t.columns)
-    symbol_col = next((c for c in cols if c.lower() in ("genesymbol", "gene_symbol", "symbol")), None) \
-        or next(c for c in cols if c.lower() == "genename")      # WCN002/3 keep the symbol in GeneName
-    symbol = t[symbol_col].astype(str).str.upper()
-    valid = t[symbol_col].notna() & (symbol != "") & (symbol != "NAN")
+    symbol_col = next((c for c in cols if c.lower() in ("genesymbol", "gene_symbol", "symbol")), None)
+    if symbol_col is not None:
+        raw = t[symbol_col]
+    else:
+        raw = t["Description"].map(symbol_from_description)   # IFNaCL001, IFNaIHH001, WCN002/3, WGCN002/3
+    symbol = raw.astype(str).str.upper()
+    valid = raw.notna() & (symbol != "") & (symbol != "NAN")
     fc_gene, q_gene = {}, {}
     for i, c in enumerate(cols):
         if not re.search(r"log2\s*fc$", c, re.I):

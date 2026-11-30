@@ -51,10 +51,10 @@ def candidates() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, pd.Series]]:
             if same_study(code, our_study(c)):
                 with np.errstate(divide="ignore", invalid="ignore"):   # constant columns give NaN
                     r_all = [fc_geo[c].corr(fc_p[p]) for p in fc_p.columns]
-                r = max(r_all)
+                r = np.nanmax(r_all) if np.isfinite(r_all).any() else np.nan
                 if r > 0.9:
                     with_pnnl.add(c)
-                elif r <= 0.9:
+                else:                                   # includes r = NaN: keep it, never drop it silently
                     origin.append({"condition": c, "source": "GEO (no PNNL counterpart)", "study": code,
                                    "max_r_with_pnnl": round(r, 3)})
                 rs = pd.Series(r_all, index=fc_p.columns).dropna()

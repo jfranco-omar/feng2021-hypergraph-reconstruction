@@ -1,7 +1,7 @@
 {
  "vertices": {
   "status": "optimal",
-  "candidates_with_genes": 332,
+  "candidates_with_genes": 323,
   "L1_at_thresholds": 3160
  },
  "exact_sizes": {
@@ -13,16 +13,16 @@
  },
  "average_fold_change": {
   "GEO processing only": {
-   "genes": 9758,
-   "sum of squared errors": 4.811,
-   "Spearman": 0.9824
+   "genes": 9749,
+   "sum of squared errors": 4.791,
+   "Spearman": 0.9825
   },
   "PNNL DataHub where available": {
-   "genes": 9758,
-   "sum of squared errors": 3.121,
+   "genes": 9749,
+   "sum of squared errors": 3.117,
    "Spearman": 0.9902
   },
-  "conditions in the table / replaced by PNNL": "252 / 162"
+  "conditions in the table / replaced by PNNL": "252 / 164"
  },
  "datahub_zips": [
   "EHUH001.zip",

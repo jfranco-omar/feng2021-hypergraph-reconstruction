@@ -66,6 +66,8 @@ def exact_hypergraph(m: np.ndarray, k: np.ndarray) -> tuple[np.ndarray, dict]:
     D0 = x0.sum(0)
     target = np.minimum(D0, MAX_DEGREE)
     i_min, i_max = int(np.argmin(D0)), int(np.argmax(D0))
+    if D0[i_min] != 1:
+        raise ValueError(f"the lowest vertex degree at the thresholds is {D0[i_min]}, but Fig. 3b starts at 1")
     Y = solve(m, k, fixed=(i_min, i_max), target=target, ceiling=MAX_DEGREE)
     assert (Y.sum(1) == k).all()
     added, removed = Y & ~x0, ~Y & x0

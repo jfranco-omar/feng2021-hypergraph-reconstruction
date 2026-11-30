@@ -11,7 +11,7 @@ vertices,179,179,179
 min vertex degree (Fig. 3b),1,1,1
 max vertex degree (Fig. 3b),566,567,566
 "Fig. 3b histogram, L1 vs digitized counts",0,32,26
-"Average fold change sheet, sum of squared errors (GEO processing only)",0 (sheet),,4.811
-"Average fold change sheet, Spearman (GEO processing only)",1,,0.9824
-"Average fold change sheet, sum of squared errors (PNNL DataHub where available)",0 (sheet),,3.121
+"Average fold change sheet, sum of squared errors (GEO processing only)",0 (sheet),,4.791
+"Average fold change sheet, Spearman (GEO processing only)",1,,0.9825
+"Average fold change sheet, sum of squared errors (PNNL DataHub where available)",0 (sheet),,3.117
 "Average fold change sheet, Spearman (PNNL DataHub where available)",1,,0.9902

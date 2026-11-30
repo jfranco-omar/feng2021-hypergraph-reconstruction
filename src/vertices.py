@@ -20,6 +20,13 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 
 N_VERTICES = 179
 
+# Studies that cannot be vertices, fixed by biology before looking at the fit:
+# - interferon treatments without virus (the paper's conditions are infections);
+# - studies whose replicates are technical only (one culture hybridized several times, per the
+#   GEO source_name), so their p-values do not measure the effect of the virus.
+EXCLUDED_STUDIES = {"IFNa", "IFNaCL001", "IFNaIHH001", "IFNFB001",
+                    "WCN002", "WCN003", "WGCN002", "WGCN003"}
+
 
 def solve(B: sparse.csr_matrix, k: np.ndarray, at_most_one: list[list[int]], total: int,
           time_limit: float = 300) -> tuple[np.ndarray, str]:
@@ -45,7 +52,7 @@ def solve(B: sparse.csr_matrix, k: np.ndarray, at_most_one: list[list[int]], tot
 def select(m: pd.DataFrame, sizes: pd.Series) -> tuple[list[str], dict]:
     """m: margins, genes x candidates. Returns the chosen conditions (in candidate order)."""
     B_full = m >= 1
-    conds = [c for c in m.columns if B_full[c].any()]
+    conds = [c for c in m.columns if B_full[c].any() and c.split("|")[0].split("@")[0] not in EXCLUDED_STUDIES]
     rows = B_full[conds].any(axis=1) | (sizes > 0)
     B = sparse.csr_matrix(B_full.loc[rows, conds].to_numpy().astype(float))
     k = sizes[rows].to_numpy()

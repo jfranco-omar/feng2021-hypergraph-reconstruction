@@ -33,7 +33,7 @@ p < 0.05), before step 4 below.
 **Two independent checks** (neither was used to build the hypergraph):
 
 - **Average fold change sheet.** It depends on neither the thresholds nor the vertices. With PNNL's
-  log2FC instead of ours, the error drops from 4.81 to 3.12 and Spearman rises from 0.982 to 0.990.
+  log2FC instead of ours, the error drops from 4.79 to 3.12 and Spearman rises from 0.982 to 0.990.
   Every one of the 22 studies improves. Our reading is that the paper used PNNL's processing.
 - **Hypergraph centrality sheets** (average s-betweenness and harmonic s-closeness, s = 1…50,
   `results/centrality.csv`). Spearman against the Excel is **0.995** (betweenness) and **0.998**
@@ -51,7 +51,11 @@ p < 0.05), before step 4 below.
    9,760 compendium genes; a gene is in a condition when |z| ≥ 2 and q < 0.05.
 3. **The 179 vertices** (`src/vertices.py`): an integer program that chooses the conditions whose
    hyperedge sizes best match the Excel (L1), with exactly 179 vertices and at most one of the two
-   GEO copies of each IM103 condition.
+   GEO copies of each IM103 condition. Two kinds of study are excluded by rule, before any fitting:
+   interferon treatments without virus (IFNa*, IFNFB001), and studies whose replicates are technical
+   only (WCN002/3, WGCN002/3), whose p-values do not measure the effect of the virus. If they are
+   allowed, the fit improves slightly (L1 3,140 instead of 3,160), but IFIT1 ∩ USP18 becomes 104 and
+   the lowest vertex degree becomes 5, against 103 and 1 in the paper.
 4. **Exact sizes** (`src/exact_sizes.py`): the hypergraph closest to step 2's that has every
    Excel size exactly. It is a min-cost flow with an integral LP solution, and its constraints are:
    - fewest changes: 3,037 of 62,993, nearly all next to a threshold;
