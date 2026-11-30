@@ -1,0 +1,274 @@
+% Seminario (~25 min): reconstrucción del hipergrafo de Feng et al. (2021) y su distancia RWR bajo MCMC.
+% Figuras (PDF vectoriales; ejecuta los dos notebooks en memoria, ~1 min): .venv/bin/python presentacion/extraer_figuras.py
+% Compilar dos veces: pdflatex presentacion.tex
+% Las notas salen intercaladas (cada diapositiva va seguida de su página de notas). Para proyectar sin
+% notas, comentar la línea \setbeameroption{show notes}.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+
+\setbeameroption{show notes}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\definecolor{azul}{HTML}{3B6FB6}
+\definecolor{rojo}{HTML}{C0392B}
+\setbeamercolor{frametitle}{fg=azul}
+\setbeamercolor{title}{fg=azul}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamerfont{note page}{size=\small}
+
+\graphicspath{{figuras/}}
+\newcommand{\figura}[2][0.82]{\begin{center}\includegraphics[height=#1\textheight,width=\linewidth,keepaspectratio]{#2}\end{center}}
+\newcommand{\grande}[1]{{\fontsize{30}{36}\selectfont\bfseries\color{azul}#1}}
+
+\title{Reconstruir un hipergrafo publicado a medias}
+\subtitle{Feng et al.\ (2021): genes $\times$ condiciones de infección viral}
+\author{Omar Franco}
+\date{}
+
+\begin{document}
+
+% 1 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}
+  \titlepage
+\end{frame}
+\note[itemize]{
+  \item Feng et al., \emph{BMC Bioinformatics} 22:287 (2021), PNNL: hipergrafo gen $\times$ condición, cinco virus.
+  \item El paper publica el tamaño de cada hiperarista, pero no las 179 condiciones.
+  \item Objetivo: reconstruirlo con los datos de los propios autores y comprobarlo contra cada número publicado.
+  \item Segunda parte: ¿qué tan especial es el hipergrafo reconstruido frente a los que tienen los mismos grados y tamaños?
+}
+
+% 2 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{Grafo $\to$ hipergrafo}
+  \figura[0.78]{hipergrafo_juguete.pdf}
+\end{frame}
+\note[itemize]{
+  \item Una hiperarista une cualquier número de vértices, no solo pares.
+  \item Vértice = condición (estudio $\times$ cepa $\times$ tiempo); hiperarista = gen.
+  \item Un gen está en una condición si cambió mucho: $|z|\ge 2$ y $q<0.05$.
+  \item Matriz de incidencia: tamaño = suma de la fila, grado = suma de la columna.
+  \item Lo publicado: el tamaño de cada gen (Additional file 1). Lo que falta: la lista de condiciones.
+}
+
+% 3 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{Los 179 vértices}
+  \figura{vertices.pdf}
+\end{frame}
+\note[itemize]{
+  \item El resultado primero: 179 condiciones agrupadas por estudio.
+  \item 139 de PNNL DataHub (barras lisas) y 40 de nuestro procesamiento de GEO (rayadas): 34 SARS, 2 EIHH002 y 4 IM103.
+  \item Color = virus: influenza, MERS, SARS, West Nile, ébola.
+}
+
+% 4 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{¿Qué procesamiento usó el paper?}
+  \figura[0.72]{procesamiento.pdf}
+  \begin{center}\grande{4.79 $\to$ 3.12}\end{center}
+\end{frame}
+\note[itemize]{
+  \item La hoja \emph{Average fold change} del Excel no depende ni de los umbrales ni de los vértices: prueba solo el procesamiento.
+  \item Suma de errores al cuadrado: 4.79 con GEO y 3.12 con PNNL. Spearman 0.983 $\to$ 0.990.
+  \item Los 25 estudios con contraparte en PNNL bajan el error, cada uno por separado.
+  \item Conclusión: el paper usó los resultados del PNNL, así que usamos DataHub donde existe.
+}
+
+% 5 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{Elegir los vértices: un programa entero}
+  \begin{columns}[c]
+    \column{0.5\textwidth}
+      \includegraphics[height=0.84\textheight,width=\linewidth,keepaspectratio]{milp.pdf}
+    \column{0.45\textwidth}
+      \centering
+      $\displaystyle\min_{x\in\{0,1\}}\ \sum_g \Big|\sum_c x_c\,[g\in c] - k_g\Big|$\\[0.6em]
+      $\displaystyle\sum_c x_c = 179$\\[1.5em]
+      \grande{L1 = 3,160}
+  \end{columns}
+\end{frame}
+\note[itemize]{
+  \item Candidatas: 371 con al menos un gen (317 en estudios elegibles).
+  \item $x_c$ dice si se elige la condición $c$; $k_g$ es el tamaño publicado del gen $g$.
+  \item Se minimiza la distancia L1 a los tamaños del Excel. El óptimo es 3,160.
+  \item Restricciones:
+    \begin{itemize}
+      \item se excluyen los estudios solo con réplicas técnicas;
+      \item a lo más uno de cada par de candidatas con las mismas muestras (14 pares).
+    \end{itemize}
+  \item Empate entre dos óptimos que difieren en un vértice de grado 1. Se desempata maximizando la suma de márgenes y gana EHUH001 mucin 8h, que reaparece al final.
+  \item Este paso está ajustado: no es evidencia.
+}
+
+% 6 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{Tamaños exactos con el mínimo de cambios}
+  \figura[0.86]{tamanos_exactos.pdf}
+\end{frame}
+\note[itemize]{
+  \item Antes del paso 4, el 72\% de los genes ya tiene su tamaño exacto, y casi todos los demás están a 1 o 2.
+  \item El paso 4 es un problema de flujo (LP) que hace exacto cada tamaño con el mínimo de cambios: 3,160, el 5\% de las incidencias.
+  \item Cambios: 1,734 incidencias agregadas, 1,303 quitadas y 123 quitas forzadas (genes con tamaño 0 en el Excel).
+  \item Los cambios se concentran en márgenes cercanos a 1: genes en el borde del umbral.
+  \item Los grados se mueven a lo más $\pm 3$, salvo por las quitas forzadas.
+  \item ZZZ3 es el atípico: 68 en el Excel contra $\approx 6$ en los datos (posibles sondas sin anotar).
+}
+
+% 7 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{El hipergrafo reconstruido}
+  \figura[0.86]{incidencia.pdf}
+\end{frame}
+\note[itemize]{
+  \item 7,782 hiperaristas (genes), 179 vértices, 62,993 incidencias.
+  \item Se muestran las 400 hiperaristas más grandes. La mayor es IFIT1, con 116 condiciones.
+  \item Grados de 1 a 566 (mediana 398).
+  \item Las bandas son genes de interferón que responden a casi todos los virus.
+  \item Todo lo anterior es ajustado. Las siguientes diapositivas son la evidencia.
+}
+
+% 8 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{La Fig.\ 3 del paper, otra vez}
+  \centering
+  \vspace{-0.6em}
+  \includegraphics[height=0.47\textheight]{fig3_paper.png}\\
+  \includegraphics[height=0.37\textheight]{fig3_nuestra.pdf}
+\end{frame}
+\note[itemize]{
+  \item Arriba la figura publicada; abajo la nuestra, calculada con HyperNetX.
+  \item Panel a (tamaños): idéntico por construcción.
+  \item Panel b (grados): casi independiente. L1 = 30 sobre 179 vértices, igual que antes de ajustar.
+  \item Panel c: 5.98 M pares de genes se traslapan (paper: ``casi 6 M'').
+  \item Traslape máximo IFIT1 $\cap$ USP18 = 103, igual que el paper. Nunca se ajustó.
+}
+
+% 9 ───────────────────────────────────────────────────────────────────────────
+\begin{frame}{Centralidad: la prueba que nunca se ajustó}
+  \begin{columns}[c]
+    \column{0.5\textwidth}
+      \centering
+      \includegraphics[height=0.84\textheight]{ranking.pdf}
+    \column{0.45\textwidth}
+      \centering
+      \grande{0.995}\\[0.2em] Spearman, betweenness\\[1.5em]
+      \grande{20/20}\\[0.2em] top 20 compartido
+  \end{columns}
+\end{frame}
+\note[itemize]{
+  \item s-line graph: dos genes son adyacentes si comparten al menos $s$ condiciones. Es un grafo clásico por cada $s$.
+  \item Betweenness y closeness promediadas sobre $s=1,\dots,50$. Es el resultado principal del paper.
+  \item Cada línea une el lugar de un gen en el paper con el nuestro; azul = mismo lugar (9 de 20).
+  \item Spearman con el Excel: 0.995 (betweenness) y 0.998 (closeness).
+  \item El top 20 coincide 20/20, y los 6 primeros quedan en su lugar exacto.
+  \item Controles:
+    \begin{itemize}
+      \item sin el paso 4: 0.981;
+      \item tamaños exactos pero pertenencias al azar: 0.958.
+    \end{itemize}
+  \item La centralidad sola no basta para distinguir hipergrafos, por eso se compara contra los controles.
+}
+
+% 10 ──────────────────────────────────────────────────────────────────────────
+\begin{frame}{¿Es único? Aleatorizar sin perder grados ni tamaños}
+  \figura[0.5]{mcmc_curva.pdf}
+  \begin{center}\grande{$\sim 10^{87{,}000}$}\end{center}
+\end{frame}
+\note[itemize]{
+  \item $\sim 10^{87{,}000}$ hipergrafos tienen los mismos tamaños y grados. Los números publicados no identifican el hipergrafo.
+  \item Cadena MCMC (Chodrow 2020):
+    \begin{itemize}
+      \item toma dos hiperaristas del mismo tamaño, junta sus vértices y los reparte al azar;
+      \item conserva grados y tamaños, y converge a la distribución uniforme.
+    \end{itemize}
+  \item Distancia entre hipergrafos:
+    \begin{itemize}
+      \item PageRank personalizado desde cada condición, con la caminata de Carletti (peso $|e|-1$) y reinicio $\gamma = 0.1$;
+      \item se quita la semilla;
+      \item se toma la distancia de Hellinger y se promedia sobre las 179 semillas.
+    \end{itemize}
+  \item $d(H_0, H_t)$ sube y se estabiliza hacia los 30,000 pasos, en $\approx 0.019$.
+}
+
+% 11 ──────────────────────────────────────────────────────────────────────────
+\begin{frame}{$H_0$ está fuera de la nube}
+  \figura[0.62]{mcmc_banda.pdf}
+  \begin{center}\grande{0.019 \;vs\; 0.0065 \;($\approx 3\times$)}\end{center}
+\end{frame}
+\note[itemize]{
+  \item Distancia promedio entre muestras separadas por $k$ pasos. Se aplana a partir de unos 30,000 pasos.
+  \item Dos muestras estacionarias están a $\approx 0.0065$.
+  \item $H_0$ queda a $\approx 0.019$ de la nube, unas 3 veces más.
+  \item El hipergrafo reconstruido tiene estructura que la aleatorización destruye.
+  \item Las distancias son pequeñas en absoluto: 7,782 hiperaristas sobre 179 vértices, así que la proyección es casi densa.
+}
+
+% 12 ──────────────────────────────────────────────────────────────────────────
+\begin{frame}{200 cadenas desde $H_0$}
+  \figura[0.82]{mcmc_abanico.pdf}
+\end{frame}
+\note[itemize]{
+  \item 200 cadenas de 10,000 pasos, proyectadas con MDS clásico sobre la matriz de distancias RWR.
+  \item Eje horizontal: qué tan lejos está cada hipergrafo de $H_0$ (correlación 0.998).
+  \item Eje vertical: si ya se movió la única hiperarista del vértice de grado 1, EHUH001 mucin 8h, el del empate del MILP.
+  \item Ese vértice ve el mundo por una sola hiperarista: si esta se reparte, su huella salta.
+  \item Al final, 13 de 200 cadenas no la han movido; lo esperado era $\approx 15$.
+  \item El dibujo es fiel en lo grande, pero conserva solo el 3\% de los vecinos.
+}
+
+% 13 ──────────────────────────────────────────────────────────────────────────
+\begin{frame}{Un grafo cuyos nodos son hipergrafos}
+  \figura[0.82]{mcmc_grafo.pdf}
+\end{frame}
+\note[itemize]{
+  \item \texttt{networkx}: 1,001 nodos ($H_0$ y 100 cadenas de 1000 pasos), unidos por los 10 vecinos más cercanos más el árbol de expansión mínima.
+  \item Cada nodo se guarda como su diferencia contra $H_0$ en incidencias.
+  \item El grafo es fiel a la distancia: el Spearman entre caminos más cortos y $D$ es 0.99.
+  \item Además, 981 de 1000 pasos consecutivos de una cadena aparecen como aristas sin forzarlo.
+  \item Spring dibuja una estrella: las cadenas salen en direcciones casi ortogonales.
+  \item El dibujo no es fiel en lo local (trustworthiness $\approx 0.6$), ni con otra semilla ni con MDS: 100 direcciones no caben en un plano.
+}
+
+% 14 ──────────────────────────────────────────────────────────────────────────
+\begin{frame}{En resumen}
+  \centering
+  \vspace{1em}
+  \begin{tabular}{ccc}
+    \grande{0} & \grande{0.995} & \grande{$3\times$} \\[0.4em]
+    L1 a los tamaños & Spearman, centralidad & $H_0$ vs la nube aleatoria
+  \end{tabular}
+\end{frame}
+\note[itemize]{
+  \item Tamaños exactos, con el mínimo de cambios.
+  \item La evidencia independiente coincide: IFIT1 $\cap$ USP18 = 103, unos 6 M de pares, Fig.\ 3b y rankings de centralidad.
+  \item $H_0$ no es un hipergrafo cualquiera con esos grados: está unas 3 veces más lejos de la nube que dos de sus muestras entre sí.
+  \item Aun así, $\sim 10^{87{,}000}$ hipergrafos son compatibles: solo la lista de los autores lo identifica.
+  \item Siguiente paso: escribir a PNNL con las seis preguntas abiertas.
+}
+
+% ── Respaldo ─────────────────────────────────────────────────────────────────
+\appendix
+\begin{frame}{Respaldo: la Fig.\ 2 del paper}
+  \figura[0.82]{fig2.pdf}
+\end{frame}
+\note[itemize]{
+  \item Siete genes estimulados por interferón (USP18, IFI44, IFIT1, MX2, IFIT3, RSAD2, ISG15).
+  \item 128 condiciones distintas, 83 comunes a los siete.
+}
+
+\begin{frame}{Respaldo: centralidad gen por gen}
+  \figura[0.75]{centralidad.pdf}
+\end{frame}
+\note[itemize]{
+  \item Cada punto es un gen: centralidad del paper contra la nuestra.
+  \item Betweenness 0.9954 y closeness 0.9983; con interferón, 0.9955 / 0.9983.
+}
+
+\begin{frame}{Respaldo: ¿se separan las cadenas?}
+  \figura[0.75]{mcmc_separacion.pdf}
+\end{frame}
+\note[itemize]{
+  \item Al principio, las cadenas se separan entre sí más que de $H_0$: ángulo $\gtrsim 90^\circ$.
+  \item Después, la distancia entre cadenas se satura en $\approx 0.0065$ y el ángulo se cierra hasta $25^\circ$: todas van a la misma región lejana.
+}
+
+\end{document}
