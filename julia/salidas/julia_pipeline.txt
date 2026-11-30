@@ -1,0 +1,25 @@
+$ julia --startup-file=no --project=benchmarks/julia pipeline.jl <repo>   (máquina en reposo)
+NOTA: "GEO tables" solo cronometra log2fc.csv.gz; padj.csv.gz se leyó fuera del cronómetro.
+using CSV DataFrames XLSX JuMP HiGHS ...     2.81 s
+--- pass 1
+  Excel: 7 sheets (XLSX.jl)                  0.41 s
+  GEO tables: 2 x csv.gz (CSV.jl)            2.66 s
+  margins                                    0.12 s
+  MILP: choose 179 vertices (JuMP+HiGHS)     4.13 s
+    L1 at thresholds = 4678
+  flow LP: exact sizes (JuMP+HiGHS)          29.68 s
+    status = OPTIMAL
+  verify: A*A' at thresholds (9.7k genes)    0.98 s
+    (pairs = 5.925703, max50 = 0.007377049180327869)
+--- pass 2
+  Excel: 7 sheets (XLSX.jl)                  0.29 s
+  GEO tables: 2 x csv.gz (CSV.jl)            1.17 s
+  margins                                    0.14 s
+  MILP: choose 179 vertices (JuMP+HiGHS)     2.97 s
+    L1 at thresholds = 4678
+  flow LP: exact sizes (JuMP+HiGHS)          29.03 s
+    status = OPTIMAL
+  verify: A*A' at thresholds (9.7k genes)    0.7 s
+    (pairs = 5.925703, max50 = 0.007377049180327869)
+TOTAL wall (process)                         93.13 s
+process wall 93.59 s, max RSS 3051228 KB

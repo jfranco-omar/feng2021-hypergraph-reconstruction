@@ -1,0 +1,11 @@
+$ python -I flow_vs_lp.py <repo> <tmpdir>   (máquina en reposo)
+1. reading log2fc (9,760 x 382), one table:
+   csv.gz, round_trip (repo)    2.47 s    32.3 MB
+   csv.gz, default parser       1.00 s   cells differing from round_trip: 2,063,627
+   parquet (zstd)               0.10 s    30.0 MB   identical to round_trip: True
+
+2. exact sizes (step 4), same problem, same constraints:
+   generic LP, scipy/HiGHS (repo)    14.66 s   objective 4954.5892
+   min-cost flow, OR-tools            1.15 s   objective 4954.5892
+   sizes exact: True   max degree 566 (LP 566)   cells that differ LP vs flow: 0 of 62,993 incidences
+process wall 30.47 s, max RSS 2024684 KB

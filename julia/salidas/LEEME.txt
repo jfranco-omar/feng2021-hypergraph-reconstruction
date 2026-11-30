@@ -1,0 +1,4 @@
+Salidas crudas de cada corrida, copiadas tal cual (2026-11-30, Fedora 43, 8 núcleos, 11 GB RAM).
+"con_carga" = corrió mientras Julia precompilaba en segundo plano: sus TIEMPOS están inflados,
+pero sus resultados no temporales (p. ej. la unicidad del MILP) son válidos.
+"limpia" = máquina en reposo (load average 0.47 al inicio).

@@ -1,0 +1,12 @@
+$ python -I thesis_kernels.py results/hypergraph.csv
+
+--- corrida limpia
+hypergraph: 7782 genes, 179 conditions, 62993 incidences; 2,000,000 swap attempts
+(a) pure Python                 3.40 s   accepted 1,506,609
+(a) numba (after 0.83 s JIT)   0.106 s   accepted 1,506,611   -> 32x vs pure Python
+(b) RWR scipy: 200 seeds x 100 iters    3.039 s   col-sum check 1.000000
+
+--- corrida con carga (Julia precompilando)
+(a) pure Python                 3.34 s   accepted 1,506,609
+(a) numba (after 1.25 s JIT)   0.108 s   accepted 1,506,611   -> 31x vs pure Python
+(b) RWR scipy: 200 seeds x 100 iters    3.077 s   col-sum check 1.000000

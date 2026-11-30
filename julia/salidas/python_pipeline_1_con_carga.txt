@@ -1,0 +1,18 @@
+Excel: 7 sheets (openpyxl)                       3.71 s
+GEO tables: 2 x csv.gz (round_trip)             10.79 s
+margins (z-score, thresholds)                    0.65 s
+MILP: choose 179 vertices                        4.08 s
+    {'status': 'optimal', 'candidates_with_genes': 335, 'L1_at_thresholds': 4678}
+flow LP: exact sizes                            24.23 s
+    {'changes_vs_thresholds': 4393, 'added': 2464, 'removed': 1929, 'added_with_margin_below_0.5': 16, 'max_vertex_degree_shift': 4}
+verify: numbers at thresholds (9.7k genes)       1.08 s
+verify: numbers on the fitted Y                  1.35 s
+TOTAL wall (process)                            47.81 s
+
+Uniqueness of the 179-vertex MILP optimum (no-good cuts, same L1):
+  alternative 1: L1 = 4678 (optimum 4678); swaps 1 of 179 vertices vs the first; 30.5 s
+  alternative 2: none found (The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None), 30.4 s)
+
+max() with NaN depends on order: nan vs 0.95
+
+[exited with code 0]

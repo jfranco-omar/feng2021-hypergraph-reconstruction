@@ -1,0 +1,11 @@
+$ julia --startup-file=no --project=benchmarks/julia thesis_kernels.jl results/hypergraph.csv   (máquina en reposo)
+(a) Julia (first call incl. JIT 0.08 s)  0.056 s   accepted 1506773
+(b) RWR Julia: 200 seeds x 100 iters  5.935 s   col-sum check 1.0
+(b') RWR Julia, transposed layout     1.215 s   same result: true
+    `using` took 1.11 s; threads = 8
+process wall 16.58 s, max RSS 575616 KB
+
+(corrida anterior, sin la variante b'):
+(a) Julia (first call incl. JIT 0.08 s)  0.055 s   accepted 1506773
+(b) RWR Julia: 200 seeds x 100 iters  5.867 s   col-sum check 1.0
+process wall 14.39 s, max RSS 569120 KB

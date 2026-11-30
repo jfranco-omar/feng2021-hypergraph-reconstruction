@@ -1,0 +1,3 @@
+$ python -m pytest tests -q   (venv con paquetes del sistema + pytest 9.2.0; sin data/datahub/)
+4 passed, 2 skipped, 1 warning in 4.00s
+(los 2 omitidos necesitan los zips de DataHub)

@@ -1,0 +1,11 @@
+$ python -I profile_pipeline.py <repo>     (cortado con timeout tras la parte de tiempos)
+Excel: 7 sheets (openpyxl)                       1.79 s
+GEO tables: 2 x csv.gz (round_trip)              4.80 s
+margins (z-score, thresholds)                    0.19 s
+MILP: choose 179 vertices                        2.39 s
+    {'status': 'optimal', 'candidates_with_genes': 335, 'L1_at_thresholds': 4678}
+flow LP: exact sizes                            14.66 s
+    {'changes_vs_thresholds': 4393, 'added': 2464, 'removed': 1929, 'added_with_margin_below_0.5': 16, 'max_vertex_degree_shift': 4}
+verify: numbers at thresholds (9.7k genes)       0.50 s
+verify: numbers on the fitted Y                  0.44 s
+TOTAL wall (process)                            25.81 s
